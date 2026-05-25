@@ -13,6 +13,11 @@ public sealed class GenerateRoundTrip(IRoutingProvider router)
     private const int VariantCount = 3;
     private const int MaxElevationFilterAttempts = 5;
 
+    // ORS round-trip overshoots the requested distance by 30–80 % depending on terrain.
+    // Pre-scaling the sent target compensates for this bias before the per-variant
+    // deviation correction refines further.
+    private const double OrsPreScale = 0.78;
+
     /// <summary>
     /// Génère VariantCount variantes, triées par proximité à targetDistanceMeters.
     /// Appelé sur la première génération (seed == null). Apprend le ratio d'overshoot ORS
@@ -28,7 +33,8 @@ public sealed class GenerateRoundTrip(IRoutingProvider router)
         var baseSeed = Random.Shared.Next();
         var results = new List<GeneratedTrack>(VariantCount);
 
-        var (track0, extras0) = await router.GenerateRoundTripAsync(start, targetDistanceMeters, profile, baseSeed, ct);
+        var scaledTarget = targetDistanceMeters * OrsPreScale;
+        var (track0, extras0) = await router.GenerateRoundTripAsync(start, scaledTarget, profile, baseSeed, ct);
         var baseStats0 = TrackStatsCalculator.Compute(track0);
         var stats0 = extras0 is not null
             ? baseStats0 with { Surface = extras0.Surface, WayTypes = extras0.WayTypes }
@@ -38,7 +44,7 @@ public sealed class GenerateRoundTrip(IRoutingProvider router)
         var deviation0 = Math.Abs(stats0.DistanceMeters - targetDistanceMeters) / targetDistanceMeters;
         var effectiveTarget = deviation0 > 0.15
             ? targetDistanceMeters * targetDistanceMeters / stats0.DistanceMeters
-            : targetDistanceMeters;
+            : scaledTarget;
 
         for (int i = 1; i < VariantCount; i++)
         {
@@ -74,7 +80,7 @@ public sealed class GenerateRoundTrip(IRoutingProvider router)
 
         if (elevationFilter is null || !elevationFilter.IsActive)
         {
-            var (track, extras) = await router.GenerateRoundTripAsync(start, targetDistanceMeters, profile, baseSeed, ct);
+            var (track, extras) = await router.GenerateRoundTripAsync(start, targetDistanceMeters * OrsPreScale, profile, baseSeed, ct);
             var baseStats = TrackStatsCalculator.Compute(track);
             var stats = extras is not null
                 ? baseStats with { Surface = extras.Surface, WayTypes = extras.WayTypes }

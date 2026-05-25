@@ -1,7 +1,9 @@
 using System.Text.Json.Serialization;
+using TrekFr.Api.Booking;
 using TrekFr.Api.Tracks;
 using TrekFr.Core.Abstractions;
 using TrekFr.Core.UseCases;
+using TrekFr.Infrastructure.Booking;
 using TrekFr.Infrastructure.Communes;
 using TrekFr.Infrastructure.Destinations;
 using TrekFr.Infrastructure.Gpx;
@@ -81,6 +83,12 @@ builder.Services.AddSingleton<CommuneDataset>();
 builder.Services.AddSingleton<INearestCommuneFinder>(sp => sp.GetRequiredService<CommuneDataset>());
 builder.Services.AddSingleton<IMhPoiProvider, MhPoiProvider>();
 builder.Services.AddSingleton<IDestinationProposer, CommunesDestinationProposer>();
+builder.Services.AddHttpClient<GitesDeFranceService>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(5);
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (compatible; TrekFr/1.0)");
+});
+
 builder.Services.AddSingleton<IRefugeProvider, NullRefugeProvider>();
 builder.Services.AddSingleton<CommunesTownProvider>();
 builder.Services.AddSingleton<ISleepSpotProvider, CompositeSleepSpotProvider>();
@@ -113,6 +121,7 @@ app.MapGet("/health", () => Results.Ok(new { status = "ok" }))
    .WithName("Health");
 
 app.MapTracksEndpoints();
+app.MapBookingEndpoints();
 
 app.Run();
 

@@ -43,13 +43,14 @@ public class SplitIntoStagesTests
             MaxElevationGainPerDay: 500,
             ArrivalName: "Final");
 
-        var stages = await useCase.ExecuteAsync(track, opts);
+        var result = await useCase.ExecuteAsync(track, opts);
 
-        Assert.Single(stages);
-        Assert.Equal(1, stages[0].Index);
-        Assert.Equal("Final", stages[0].EndSleepSpot.Name);
-        Assert.Equal(SleepSpotKind.Arrival, stages[0].EndSleepSpot.Kind);
-        Assert.Null(stages[0].OffTrackDistanceMeters);
+        Assert.Single(result.Stages);
+        Assert.Equal(1, result.Stages[0].Index);
+        Assert.Equal("Final", result.Stages[0].EndSleepSpot.Name);
+        Assert.Equal(SleepSpotKind.Arrival, result.Stages[0].EndSleepSpot.Kind);
+        Assert.Null(result.Stages[0].OffTrackDistanceMeters);
+        Assert.Empty(result.MissingSpots);
     }
 
     [Fact]
@@ -67,12 +68,14 @@ public class SplitIntoStagesTests
             MaxDistancePerDayMeters: 25_000,
             MaxElevationGainPerDay: 10_000);
 
-        var stages = await useCase.ExecuteAsync(track, opts);
+        var result = await useCase.ExecuteAsync(track, opts);
 
-        Assert.Equal(2, stages.Count);
-        Assert.Equal("MidTown", stages[0].EndSleepSpot.Name);
-        Assert.Equal(300d, stages[0].OffTrackDistanceMeters);
-        Assert.Equal(SleepSpotKind.Arrival, stages[1].EndSleepSpot.Kind);
+        Assert.Equal(2, result.Stages.Count);
+        Assert.Equal("MidTown", result.Stages[0].EndSleepSpot.Name);
+        // Spot is exactly at track.Points[4] so computed window distance is 0.
+        Assert.Equal(0d, result.Stages[0].OffTrackDistanceMeters);
+        Assert.Equal(SleepSpotKind.Arrival, result.Stages[1].EndSleepSpot.Kind);
+        Assert.Empty(result.MissingSpots);
     }
 
     [Fact]
@@ -90,13 +93,13 @@ public class SplitIntoStagesTests
             MaxDistancePerDayMeters: 25_000,
             MaxElevationGainPerDay: 10_000);
 
-        var stages = await useCase.ExecuteAsync(track, opts);
+        var result = await useCase.ExecuteAsync(track, opts);
 
-        Assert.Equal("Refuge", stages[0].EndSleepSpot.Name);
+        Assert.Equal("Refuge", result.Stages[0].EndSleepSpot.Name);
     }
 
     [Fact]
-    public async Task Throws_NoStageSleepSpot_when_no_candidate_in_window()
+    public async Task Returns_none_stage_and_warning_when_no_candidate_in_window()
     {
         var track = Track35km;
         // Candidate hors fenêtre (index 7 = ~35 km, pivot cherche autour de 25 km).
@@ -109,11 +112,14 @@ public class SplitIntoStagesTests
             MaxElevationGainPerDay: 10_000,
             WindowTolerance: 0.10);
 
-        var ex = await Assert.ThrowsAsync<NoStageSleepSpotException>(() =>
-            useCase.ExecuteAsync(track, opts));
+        var result = await useCase.ExecuteAsync(track, opts);
 
-        Assert.Equal(1, ex.StageIndex);
-        Assert.True(ex.ApproxKmFromStart > 0);
+        Assert.Single(result.MissingSpots);
+        Assert.Equal(1, result.MissingSpots[0].StageIndex);
+        Assert.True(result.MissingSpots[0].ApproxKmFromStart > 0);
+        // La trace est quand même découpée — l'étape sans logement a le kind None
+        Assert.True(result.Stages.Count >= 1);
+        Assert.Equal(SleepSpotKind.None, result.Stages[0].EndSleepSpot.Kind);
     }
 
     [Fact]

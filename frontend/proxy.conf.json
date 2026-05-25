@@ -4,6 +4,11 @@
     "secure": false,
     "changeOrigin": true
   },
+  "/booking": {
+    "target": "http://localhost:5179",
+    "secure": false,
+    "changeOrigin": true
+  },
   "/health": {
     "target": "http://localhost:5179",
     "secure": false,

@@ -182,8 +182,10 @@ public sealed class OpenRouteServiceRouter(
 
     private static int EstimatePoints(double targetDistanceMeters)
     {
+        // Fewer waypoints → less zigzag → less overshoot. ORS already overshoots 30–80 %;
+        // saturate at 6 even for long routes to keep the bias manageable.
         var km = targetDistanceMeters / 1000d;
-        return Math.Clamp((int)Math.Round(km / 3d) + 3, 3, 10);
+        return Math.Clamp((int)Math.Round(km / 7d) + 2, 3, 6);
     }
 
     private sealed class OrsDirectionsRequest

@@ -7,15 +7,15 @@ import type { StageDto, TrackStats } from './track.models';
   template: `
     @if (stages(); as stageList) {
       @if (stageList.length > 0) {
-        <div class="flex max-h-72 flex-col rounded-lg border border-slate-700 bg-slate-950/90 p-3 shadow-xl backdrop-blur-sm">
-          <p class="mb-1 shrink-0 text-xs font-medium text-slate-300">
+        <div class="rounded-lg border border-slate-700 bg-slate-950/90 p-3 shadow-xl backdrop-blur-sm">
+          <p class="mb-1 text-xs font-medium text-slate-300">
             Étapes ({{ stageList.length }})
           </p>
-          <p class="mb-2 shrink-0 text-[10px] leading-snug text-slate-500">
-            Les étapes s'arrêtent dans des communes proches de la trace.
-            Les liens ouvrent une recherche pour vérifier l'offre d'hébergement.
+          <p class="mb-2 text-[10px] leading-snug text-slate-500">
+            Cliquer sur une étape centre la carte sur la ville.
+            Les liens ouvrent une recherche d'hébergement.
           </p>
-          <ul class="flex flex-1 flex-col gap-1 overflow-y-auto pr-0.5">
+          <ul class="flex flex-col gap-1">
             @for (s of stageList; track s.index) {
               <li class="overflow-hidden rounded border border-slate-800 bg-slate-900/60 hover:border-slate-700">
                 <button
@@ -29,21 +29,41 @@ import type { StageDto, TrackStats } from './track.models';
                   >
                     {{ s.index }}
                   </span>
-                  <span class="flex-1 truncate text-slate-100">
+                  <span class="flex-1 truncate"
+                        [class.text-slate-100]="s.endSleepSpot.kind !== 'none'"
+                        [class.text-amber-400]="s.endSleepSpot.kind === 'none'">
                     {{ s.endSleepSpot.name }}
                     @if (s.endSleepSpot.kind === 'arrival') {
                       <span class="ml-1 text-[10px] uppercase tracking-wide text-slate-500">arrivée</span>
                     } @else if (s.endSleepSpot.kind === 'refuge') {
-                      <span class="ml-1 text-[10px] uppercase tracking-wide text-slate-500">refuge</span>
+                      <span class="ml-1 text-[10px] uppercase tracking-wide text-emerald-600">refuge</span>
+                    } @else if (s.endSleepSpot.kind === 'none') {
+                      <span class="ml-1 text-[10px] uppercase tracking-wide text-amber-600">⚠ aucun logement</span>
                     }
                   </span>
                   <span class="font-mono text-slate-300">{{ formatKm(s.stats) }} km</span>
                   <span class="font-mono text-emerald-300">+{{ formatGain(s.stats) }}</span>
                   <span class="font-mono text-slate-400">{{ formatDuration(s.stats) }}</span>
                 </button>
-                @if (hasLodgingLinks(s)) {
-                  <div class="flex items-center gap-2 border-t border-slate-800/60 px-2 py-1 text-[10px] text-slate-500">
+
+                @if (s.endSleepSpot.kind === 'refuge') {
+                  <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 border-t border-slate-800/60 px-2 py-1 text-[10px] text-slate-500">
+                    <span>Réserver :</span>
+                    <a [href]="refugesInfoUrl(s.endSleepSpot.name)" target="_blank" rel="noopener"
+                       class="text-emerald-400 hover:text-emerald-300">refuges.info</a>
+                    <span class="text-slate-700">·</span>
+                    <a [href]="bookingUrl(s.endSleepSpot.name)" target="_blank" rel="noopener"
+                       class="text-slate-300 hover:text-emerald-300">Booking</a>
+                  </div>
+                } @else if (s.endSleepSpot.kind === 'town' || (s.endSleepSpot.kind === 'arrival' && s.endSleepSpot.name !== 'Arrivée')) {
+                  <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 border-t border-slate-800/60 px-2 py-1 text-[10px] text-slate-500">
+                    <a [href]="wikipediaUrl(s.endSleepSpot.name)" target="_blank" rel="noopener"
+                       class="text-sky-400 hover:text-sky-300">Wikipedia →</a>
+                    <span class="text-slate-700">·</span>
                     <span>Hébergement :</span>
+                    <a [href]="gitesUrl(s.endSleepSpot.name)" target="_blank" rel="noopener"
+                       class="text-slate-300 hover:text-emerald-300">Gîtes de France</a>
+                    <span class="text-slate-700">·</span>
                     <a [href]="airbnbUrl(s.endSleepSpot.name)" target="_blank" rel="noopener"
                        class="text-slate-300 hover:text-emerald-300">Airbnb</a>
                     <span class="text-slate-700">·</span>
@@ -67,17 +87,13 @@ export class StagesPanelComponent {
   readonly stageFocus = output<[number, number, number, number]>();
 
   onStageClick(stage: StageDto): void {
-    if (stage.bbox) this.stageFocus.emit(stage.bbox);
+    const { latitude: lat, longitude: lon } = stage.endSleepSpot;
+    const d = 0.02; // ~2 km — zooms to town level
+    this.stageFocus.emit([lon - d, lat - d, lon + d, lat + d]);
   }
 
   stageColor(index: number): string {
     return index % 2 === 1 ? '#10b981' : '#0ea5e9';
-  }
-
-  hasLodgingLinks(stage: StageDto): boolean {
-    const spot = stage.endSleepSpot;
-    if (spot.kind === 'town' || spot.kind === 'refuge') return true;
-    return spot.kind === 'arrival' && spot.name !== 'Arrivée';
   }
 
   formatKm(stats: TrackStats): string {
@@ -93,6 +109,18 @@ export class StagesPanelComponent {
     const h = Math.floor(sec / 3600);
     const m = Math.round((sec % 3600) / 60);
     return h > 0 ? `${h}h${m.toString().padStart(2, '0')}` : `${m} min`;
+  }
+
+  refugesInfoUrl(name: string): string {
+    return `https://www.refuges.info/point/recherche/?commentaire=${encodeURIComponent(name)}`;
+  }
+
+  gitesUrl(name: string): string {
+    return `/booking/gdf?q=${encodeURIComponent(name)}`;
+  }
+
+  wikipediaUrl(name: string): string {
+    return `https://fr.wikipedia.org/wiki/${encodeURIComponent(name)}`;
   }
 
   airbnbUrl(name: string): string {

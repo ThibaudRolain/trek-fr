@@ -37,7 +37,9 @@
       "Bash(grep -q \"^Report\\\\.md$\" .gitignore)",
       "Bash(xargs -r -I{} taskkill //PID {} //F)",
       "Bash(wait bg2e38ydh *)",
-      "Read(//c/Users/bertr/AppData/Local/Temp/claude/C--Users-bertr-dev-trek-fr/c3795fcb-af4e-4954-888f-f0b4ccf39e80/tasks/**)"
+      "Read(//c/Users/bertr/AppData/Local/Temp/claude/C--Users-bertr-dev-trek-fr/c3795fcb-af4e-4954-888f-f0b4ccf39e80/tasks/**)",
+      "WebFetch(domain:www.gites-de-france.com)",
+      "WebSearch"
     ]
   }
 }

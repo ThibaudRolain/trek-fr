@@ -19,4 +19,5 @@ public enum SleepSpotKind
     Refuge,
     Town,
     Arrival,
+    None,
 }

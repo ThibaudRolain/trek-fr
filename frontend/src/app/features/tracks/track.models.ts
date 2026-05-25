@@ -4,7 +4,7 @@ export type TrackProfile = 'foot' | 'mtb' | 'road';
 
 export type TrackMode = 'roundTrip' | 'aToB';
 
-export type SleepSpotKind = 'refuge' | 'town' | 'arrival';
+export type SleepSpotKind = 'refuge' | 'town' | 'arrival' | 'none';
 
 export interface TrackStats {
   distanceMeters: number;

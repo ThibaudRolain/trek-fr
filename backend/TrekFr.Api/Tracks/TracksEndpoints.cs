@@ -179,17 +179,15 @@ public static class TracksEndpoints
                     MaxDistancePerDayMeters: request.StageDistanceKm!.Value * 1000d,
                     MaxElevationGainPerDay: request.StageElevationGain!.Value,
                     ArrivalName: proposedDestination?.Name ?? "Arrivée");
-                try
+                var splitResult = await splitter.ExecuteAsync(track, opts, ct);
+                stages = splitResult.Stages;
+                foreach (var m in splitResult.MissingSpots)
                 {
-                    stages = await splitter.ExecuteAsync(track, opts, ct);
-                }
-                catch (NoStageSleepSpotException ex)
-                {
-                    var nearest = communes.FindNearestWithDistance(ex.PivotLocation);
+                    var nearest = communes.FindNearestWithDistance(m.PivotLocation);
                     warnings ??= [];
                     warnings.Add(nearest is null
-                        ? new WarningDto(ex.Message)
-                        : new WarningDto(ex.Message, nearest.Value.Commune.Name, nearest.Value.DistanceMeters));
+                        ? new WarningDto(m.Message)
+                        : new WarningDto(m.Message, nearest.Value.Commune.Name, nearest.Value.DistanceMeters));
                 }
             }
 
