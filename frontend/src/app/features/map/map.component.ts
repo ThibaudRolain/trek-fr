@@ -83,11 +83,13 @@ export class MapComponent implements AfterViewInit, OnDestroy {
   readonly endPoint = input<LatLon | null>(null);
   readonly focusBbox = input<[number, number, number, number] | null>(null);
   readonly mapClick = output<LatLon>();
+  readonly poiClicked = output<PoiOnRoute>();
 
   private map?: MapLibreMap;
   private startMarker?: Marker;
   private endMarker?: Marker;
   private readonly ready = signal(false);
+  private readonly poiLookup = new Map<string, PoiOnRoute>();
 
   private readonly proposedEndFromTrack = computed<LatLon | null>(() => {
     const t = this.track();
@@ -285,19 +287,29 @@ export class MapComponent implements AfterViewInit, OnDestroy {
 
   private renderPois(pois: PoiOnRoute[]): void {
     const map = this.map!;
+
+    this.poiLookup.clear();
+    pois.forEach(p => this.poiLookup.set(p.id ?? `${p.latitude},${p.longitude}`, p));
+
     const fc: FeatureCollection<Point> = {
       type: 'FeatureCollection',
       features: pois.map((p) => ({
         type: 'Feature' as const,
         geometry: { type: 'Point' as const, coordinates: [p.longitude, p.latitude] },
-        properties: { label: String(p.monumentCount), name: p.communeName },
+        properties: {
+          id: p.id ?? `${p.latitude},${p.longitude}`,
+          category: p.category ?? 'cultural',
+          label: p.name ?? p.communeName ?? '',
+        },
       })),
     };
+
     const existing = map.getSource(POIS_SOURCE_ID) as GeoJSONSource | undefined;
     if (existing) {
       existing.setData(fc);
       return;
     }
+
     map.addSource(POIS_SOURCE_ID, { type: 'geojson', data: fc });
     map.addLayer({
       id: POIS_CIRCLE_LAYER_ID,
@@ -305,32 +317,26 @@ export class MapComponent implements AfterViewInit, OnDestroy {
       source: POIS_SOURCE_ID,
       paint: {
         'circle-radius': 9,
-        'circle-color': '#d97706',
+        'circle-color': [
+          'match', ['get', 'category'],
+          'cultural',  '#f59e0b',
+          'natural',   '#22c55e',
+          'viewpoint', '#3b82f6',
+          'shelter',   '#6b7280',
+          '#f59e0b',
+        ],
         'circle-stroke-width': 2,
         'circle-stroke-color': '#0f172a',
         'circle-opacity': 0.9,
       },
     });
-    map.addLayer({
-      id: POIS_LABEL_LAYER_ID,
-      type: 'symbol',
-      source: POIS_SOURCE_ID,
-      layout: {
-        'text-field': ['get', 'label'],
-        'text-size': 10,
-        'text-font': ['Noto Sans Bold'],
-        'text-allow-overlap': true,
-      },
-      paint: { 'text-color': '#fafaf9' },
-    });
-
-    const openWikipedia = (e: { features?: { properties: Record<string, unknown> }[] }) => {
-      const name = e.features?.[0]?.properties?.['name'] as string | undefined;
-      if (!name) return;
-      window.open(`https://fr.wikipedia.org/wiki/${encodeURIComponent(name)}`, '_blank', 'noopener');
+    const handlePoiClick = (e: { features?: { properties: Record<string, unknown> }[] }) => {
+      const id = e.features?.[0]?.properties?.['id'] as string | undefined;
+      if (!id) return;
+      const poi = this.poiLookup.get(id);
+      if (poi) this.poiClicked.emit(poi);
     };
-    map.on('click', POIS_CIRCLE_LAYER_ID, openWikipedia);
-    map.on('click', POIS_LABEL_LAYER_ID, openWikipedia);
+    map.on('click', POIS_CIRCLE_LAYER_ID, handlePoiClick);
 
     map.on('mouseenter', POIS_CIRCLE_LAYER_ID, () => { map.getCanvas().style.cursor = 'pointer'; });
     map.on('mouseleave', POIS_CIRCLE_LAYER_ID, () => { map.getCanvas().style.cursor = 'crosshair'; });

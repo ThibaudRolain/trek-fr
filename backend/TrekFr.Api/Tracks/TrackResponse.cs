@@ -178,19 +178,53 @@ public sealed record WarningDto(
 /// </summary>
 public sealed record PoiOnRouteDto(
     string CommuneName,
-    int MonumentCount,
+    int? MonumentCount,
     double Latitude,
     double Longitude,
     double DistanceFromStartMeters,
-    double DistanceFromTrackMeters)
+    double DistanceFromTrackMeters,
+    string? Id = null,
+    string? Source = null,
+    string? Category = null,
+    string? Name = null,
+    string? Description = null,
+    string? WikipediaTitle = null,
+    string? WikidataId = null)
 {
     public static PoiOnRouteDto From(TrekFr.Core.Domain.MhPoi p) => new(
-        p.CommuneName,
-        p.MonumentCount,
-        p.Location.Latitude,
-        p.Location.Longitude,
-        p.DistanceFromStartMeters,
-        p.DistanceFromTrackMeters);
+        CommuneName: p.CommuneName,
+        MonumentCount: p.MonumentCount,
+        Latitude: p.Location.Latitude,
+        Longitude: p.Location.Longitude,
+        DistanceFromStartMeters: p.DistanceFromStartMeters,
+        DistanceFromTrackMeters: p.DistanceFromTrackMeters,
+        Id: $"mh:{p.CommuneName}",
+        Source: "mh",
+        Category: "cultural",
+        Name: p.CommuneName,
+        WikipediaTitle: p.CommuneName);
+
+    public static PoiOnRouteDto From(TrekFr.Core.Abstractions.Poi p, double distanceFromStart, double distanceFromTrack) => new(
+        CommuneName: p.Name,
+        MonumentCount: null,
+        Latitude: p.Location.Latitude,
+        Longitude: p.Location.Longitude,
+        DistanceFromStartMeters: distanceFromStart,
+        DistanceFromTrackMeters: distanceFromTrack,
+        Id: p.Id,
+        Source: "osm",
+        Category: p.Category.ToString().ToLowerInvariant(),
+        Name: p.Name,
+        Description: p.Description,
+        WikipediaTitle: ExtractWikipediaTitle(p.Url),
+        WikidataId: p.WikidataId);
+
+    private static string? ExtractWikipediaTitle(string? url)
+    {
+        if (url is null || !url.Contains("wikipedia.org/wiki/")) return null;
+        var idx = url.IndexOf("/wiki/", StringComparison.Ordinal);
+        return idx < 0 ? null : Uri.UnescapeDataString(url[(idx + 6)..]);
+    }
 }
 
 public sealed record TrackVariantDto(object Geojson, double[]? Bbox, TrackStatsDto Stats, int? Seed)

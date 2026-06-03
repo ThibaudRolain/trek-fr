@@ -17,7 +17,12 @@
       [endPoint]="endPoint()"
       [focusBbox]="focusBbox()"
       (mapClick)="onMapClick($event)"
+      (poiClicked)="onPoiClicked($event)"
     ></app-map>
+    <app-poi-detail-panel
+      [poi]="selectedPoi()"
+      (closed)="selectedPoi.set(null)"
+    ></app-poi-detail-panel>
 
     <aside class="pointer-events-none absolute bottom-4 left-4 top-4 flex w-80 flex-col">
       <div class="pointer-events-auto flex min-h-0 flex-col gap-3 overflow-y-auto">

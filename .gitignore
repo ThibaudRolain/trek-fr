@@ -24,3 +24,6 @@ Thumbs.db
 appsettings.Development.json
 appsettings.Local.json
 Report.md
+
+# agent worktrees (transient)
+.claude/worktrees/
