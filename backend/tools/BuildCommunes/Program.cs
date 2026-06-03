@@ -6,7 +6,8 @@ namespace TrekFr.Tools.BuildCommunes;
 
 internal static class Program
 {
-    private const string OutputRelativePath = "backend/TrekFr.Infrastructure/Destinations/communes-fr.json";
+    private const string OutputRelativePath = "backend/TrekFr.Infrastructure/Communes/communes-fr.json";
+    private const string MonumentsOutputRelativePath = "backend/TrekFr.Infrastructure/Communes/monuments-fr.json";
     private const int PopulationThreshold = 200;
     private const int BetweenStagesMs = 500;
 
@@ -67,7 +68,43 @@ internal static class Program
 
         await WriteOutputAsync(scored, repoRoot);
         PrintTopBottom(scored);
+
+        await Task.Delay(BetweenStagesMs);
+        Console.WriteLine("Fetching individual monuments (Mérimée)...");
+        var monuments = await merimee.TryFetchMonumentsAsync();
+        if (monuments is not null)
+        {
+            await WriteMonumentsAsync(monuments, repoRoot);
+        }
+        else
+        {
+            Console.WriteLine("  → Mérimée monuments unreachable, skipping monuments-fr.json");
+        }
+
         return 0;
+    }
+
+    private static async Task WriteMonumentsAsync(IReadOnlyList<MonumentRaw> monuments, string repoRoot)
+    {
+        var entries = monuments.Select(m => new MonumentEntry(
+            m.Ref,
+            m.Name,
+            m.Protection,
+            m.Insee,
+            Math.Round(m.Lat, 5),
+            Math.Round(m.Lon, 5))).ToList();
+
+        var outputPath = Path.Combine(repoRoot, MonumentsOutputRelativePath.Replace('/', Path.DirectorySeparatorChar));
+        Directory.CreateDirectory(Path.GetDirectoryName(outputPath)!);
+        var json = JsonSerializer.Serialize(entries, new JsonSerializerOptions
+        {
+            WriteIndented = false,
+            DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingDefault,
+            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        });
+        await File.WriteAllTextAsync(outputPath, json);
+        var kb = new FileInfo(outputPath).Length / 1024;
+        Console.WriteLine($"Wrote {kb} kB → {outputPath} ({entries.Count} monuments)");
     }
 
     private static async Task<HashSet<string>> TryFetchWikipediaCategoryAsync(

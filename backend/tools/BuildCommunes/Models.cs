@@ -23,3 +23,13 @@ public sealed record CommuneEntry(
     [property: JsonPropertyName("mh")] int MonumentsHistoriques,
     [property: JsonPropertyName("pbv")] bool IsPlusBeauVillage,
     [property: JsonPropertyName("vah")] bool IsVilleArtHistoire);
+
+public sealed record MonumentRaw(string Ref, string Name, string Protection, string Insee, double Lat, double Lon);
+
+public sealed record MonumentEntry(
+    [property: JsonPropertyName("r")] string Ref,
+    [property: JsonPropertyName("n")] string Name,
+    [property: JsonPropertyName("p")] string Protection,
+    [property: JsonPropertyName("i")] string Insee,
+    [property: JsonPropertyName("y")] double Lat,
+    [property: JsonPropertyName("x")] double Lon);

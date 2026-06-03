@@ -56,6 +56,102 @@ public sealed class MerimeeDataSource(HttpClient http)
         return null;
     }
 
+    public async Task<IReadOnlyList<MonumentRaw>?> TryFetchMonumentsAsync(CancellationToken ct = default)
+    {
+        foreach (var url in CsvUrls)
+        {
+            try
+            {
+                Console.WriteLine($"  [monuments] trying {new Uri(url).Host}...");
+                using var resp = await http.GetAsync(url, ct);
+                if (!resp.IsSuccessStatusCode)
+                {
+                    Console.WriteLine($"    {(int)resp.StatusCode}");
+                    continue;
+                }
+                var contentType = resp.Content.Headers.ContentType?.MediaType ?? "";
+                if (!contentType.Contains("csv") && !contentType.Contains("text"))
+                {
+                    Console.WriteLine($"    unexpected content-type: {contentType}");
+                    continue;
+                }
+                await using var stream = await resp.Content.ReadAsStreamAsync(ct);
+                using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+                var monuments = ParseMonuments(reader);
+                if (monuments.Count > 0)
+                {
+                    Console.WriteLine($"    parsed {monuments.Count} monuments");
+                    return monuments;
+                }
+                Console.WriteLine("    CSV parsed but no monuments found");
+            }
+            catch (Exception ex) when (ex is HttpRequestException or IOException or TaskCanceledException)
+            {
+                Console.WriteLine($"    {ex.Message.Split('\n')[0]}");
+            }
+        }
+        return null;
+    }
+
+    private static List<MonumentRaw> ParseMonuments(StreamReader reader)
+    {
+        var header = reader.ReadLine();
+        if (header is null) return [];
+        var separator = header.Contains(';') ? ';' : ',';
+        var cols = SplitCsv(header, separator).Select(c => c.Trim('"').Trim().ToLowerInvariant()).ToArray();
+
+        int ColIdx(params string[] names)
+        {
+            foreach (var n in names)
+            {
+                var i = Array.IndexOf(cols, n);
+                if (i >= 0) return i;
+            }
+            return -1;
+        }
+
+        var refIdx   = ColIdx("reference");
+        var nameIdx  = ColIdx("titre_editorial_de_la_notice");
+        var protIdx  = ColIdx("date_et_typologie_de_la_protection");
+        var inseeIdx = ColIdx("cog_insee_lors_de_la_protection");
+        var coordIdx = ColIdx("coordonnees_au_format_wgs84");
+
+        if (refIdx < 0 || nameIdx < 0 || coordIdx < 0)
+        {
+            Console.WriteLine($"    missing required columns (ref={refIdx} name={nameIdx} coord={coordIdx})");
+            return [];
+        }
+
+        var result = new List<MonumentRaw>();
+        string? line;
+        while ((line = reader.ReadLine()) is not null)
+        {
+            if (line.Length == 0) continue;
+            var fields = SplitCsv(line, separator);
+
+            var refVal = refIdx < fields.Length ? fields[refIdx].Trim().Trim('"').Trim() : "";
+            var name   = nameIdx < fields.Length ? fields[nameIdx].Trim().Trim('"').Trim() : "";
+            if (string.IsNullOrWhiteSpace(name)) continue;
+
+            var coordStr = coordIdx < fields.Length ? fields[coordIdx].Trim().Trim('"').Trim() : "";
+            if (string.IsNullOrWhiteSpace(coordStr)) continue;
+
+            // Format: "lat, lon"
+            var comma = coordStr.IndexOf(',');
+            if (comma < 0) continue;
+            if (!double.TryParse(coordStr[..comma].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var lat)) continue;
+            if (!double.TryParse(coordStr[(comma + 1)..].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var lon)) continue;
+
+            var protRaw    = protIdx >= 0 && protIdx < fields.Length ? fields[protIdx].Trim().Trim('"').Trim().ToLowerInvariant() : "";
+            var protection = protRaw.Contains("classé") ? "classé" : "inscrit";
+
+            var insee = inseeIdx >= 0 && inseeIdx < fields.Length ? NormaliseInsee(fields[inseeIdx]) ?? "" : "";
+
+            result.Add(new MonumentRaw(refVal, name, protection, insee, lat, lon));
+        }
+        return result;
+    }
+
     private static Dictionary<string, int> ParseInseeCounts(StreamReader reader)
     {
         var header = reader.ReadLine();
