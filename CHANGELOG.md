@@ -4,6 +4,14 @@ Historique des merges sur `main` — infra, outillage, opérations. Les features
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com). Dates au format ISO 8601.
 
+## 2026-06-03
+
+### Added — Export GPX (feature/gpx-export)
+
+Téléchargement de la trace générée au format GPX 1.1, sérialisé côté client (`gpx-export.ts`) + bouton « Télécharger GPX » dans le panneau stats. Altitude incluse, multi-étapes = 1 `<trk>` / N `<trkseg>`, format relu par `GpxParser`. Le merge a aussi remis au vert des tests préexistants rouges sur `main` (stubs `TrackResponse`, `map.component.spec`, pré-scale ORS round-trip) → front 51/51, back 178/178.
+
+**Doc détaillée** : [`docs/merges/2026-06-03-gpx-export.md`](docs/merges/2026-06-03-gpx-export.md) • **Merge** : `6cb77c0` (ff `ae6f0ec`)
+
 ## 2026-04-23
 
 ### Added — Waytypes/Surface breakdown (feature/waytypes)
