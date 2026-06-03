@@ -6,6 +6,12 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com). Dates au form
 
 ## 2026-06-03
 
+### Added — Gestion des traces sauvegardées (feature/saved-tracks-ui)
+
+Complète le MVP localStorage (tâche F) : renommage inline (✎) + « Tout effacer » dans le panneau « Mes traces sauvées », et remplacement des dialogues natifs `window.prompt`/`window.confirm` par des modales in-app (sauvegarde + confirmation d'effacement) cohérentes avec le design slate/emerald. Nouveau `rename()` sur le service (no-op si nom vide). Suite front 63/63.
+
+**Doc détaillée** : [`docs/merges/2026-06-03-saved-tracks-ui.md`](docs/merges/2026-06-03-saved-tracks-ui.md) • **Merge** : `590b1fc` (ff)
+
 ### Added — Export GPX (feature/gpx-export)
 
 Téléchargement de la trace générée au format GPX 1.1, sérialisé côté client (`gpx-export.ts`) + bouton « Télécharger GPX » dans le panneau stats. Altitude incluse, multi-étapes = 1 `<trk>` / N `<trkseg>`, format relu par `GpxParser`. Le merge a aussi remis au vert des tests préexistants rouges sur `main` (stubs `TrackResponse`, `map.component.spec`, pré-scale ORS round-trip) → front 51/51, back 178/178.
