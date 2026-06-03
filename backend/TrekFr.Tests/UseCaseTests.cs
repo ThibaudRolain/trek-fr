@@ -110,7 +110,9 @@ public class UseCaseTests
         await useCase.ExecuteAsync(new Coordinate(48.85, 2.35), 12_500d, Profile.Mtb, seed: 7);
 
         Assert.Equal(new Coordinate(48.85, 2.35), router.LastStart);
-        Assert.Equal(12_500d, router.LastDistance);
+        // GenerateRoundTrip pré-scale la distance (OrsPreScale 0.78) pour compenser
+        // l'overshoot ORS sur les round-trips avant de la transmettre au router.
+        Assert.Equal(12_500d * 0.78, router.LastDistance);
         Assert.Equal(7, router.LastSeed);
         Assert.Equal(Profile.Mtb, router.LastProfile);
     }
