@@ -8,6 +8,7 @@ using TrekFr.Infrastructure.Communes;
 using TrekFr.Infrastructure.Destinations;
 using TrekFr.Infrastructure.Gpx;
 using TrekFr.Infrastructure.OpenRouteService;
+using TrekFr.Infrastructure.Osm;
 using TrekFr.Infrastructure.Stages;
 using TrekFr.Infrastructure.Weather;
 
@@ -82,6 +83,18 @@ builder.Services.AddHttpClient<IWeatherProvider, OpenMeteoWeatherProvider>((sp, 
 builder.Services.AddSingleton<CommuneDataset>();
 builder.Services.AddSingleton<INearestCommuneFinder>(sp => sp.GetRequiredService<CommuneDataset>());
 builder.Services.AddSingleton<IMhPoiProvider, MhPoiProvider>();
+
+builder.Services
+    .AddOptions<OverpassOptions>()
+    .Bind(builder.Configuration.GetSection(OverpassOptions.SectionName));
+
+builder.Services.AddHttpClient<IPoiProvider, OverpassPoiProvider>((sp, client) =>
+{
+    var opts = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<OverpassOptions>>().Value;
+    client.BaseAddress = new Uri(opts.BaseUrl);
+    client.Timeout = TimeSpan.FromSeconds(opts.QueryTimeoutSeconds + 5);
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("trek-fr/1.0 (opensource hiking planner)");
+});
 builder.Services.AddSingleton<IDestinationProposer, CommunesDestinationProposer>();
 builder.Services.AddHttpClient<GitesDeFranceService>(client =>
 {

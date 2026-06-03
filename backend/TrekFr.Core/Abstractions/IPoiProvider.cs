@@ -22,7 +22,8 @@ public enum PoiCategory
     Natural = 1 << 1,
     Viewpoint = 1 << 2,
     Water = 1 << 3,
-    All = Cultural | Natural | Viewpoint | Water
+    Shelter = 1 << 4,
+    All = Cultural | Natural | Viewpoint | Water | Shelter
 }
 
 public sealed record Poi(
@@ -31,4 +32,5 @@ public sealed record Poi(
     Coordinate Location,
     PoiCategory Category,
     string? Description,
-    string? Url);
+    string? Url,
+    string? WikidataId = null);

@@ -5,10 +5,12 @@ import { TrackStatsPanelComponent } from './features/tracks/track-stats-panel.co
 import { TrackWeatherPanelComponent } from './features/tracks/track-weather-panel.component';
 import { SavedTracksPanelComponent } from './features/tracks/saved-tracks-panel.component';
 import { StagesPanelComponent } from './features/tracks/stages-panel.component';
+import { PoiDetailPanelComponent } from './features/map/poi-detail-panel.component';
 import { TrackService } from './features/tracks/track.service';
 import type {
   LatLon,
   PointWeather,
+  PoiOnRoute,
   TrackMode,
   TrackResponse,
   WeatherPointInput,
@@ -24,6 +26,7 @@ import type {
     TrackWeatherPanelComponent,
     SavedTracksPanelComponent,
     StagesPanelComponent,
+    PoiDetailPanelComponent,
   ],
   templateUrl: './app.html',
   styleUrl: './app.scss',
@@ -32,6 +35,7 @@ export class App {
   private readonly service = inject(TrackService);
 
   readonly track = signal<TrackResponse | null>(null);
+  readonly selectedPoi = signal<PoiOnRoute | null>(null);
   readonly startPoint = signal<LatLon | null>(null);
   readonly endPoint = signal<LatLon | null>(null);
   readonly mode = signal<TrackMode>('roundTrip');
@@ -69,6 +73,10 @@ export class App {
 
   onStageFocus(bbox: [number, number, number, number]): void {
     this.focusBbox.set(bbox);
+  }
+
+  onPoiClicked(poi: PoiOnRoute): void {
+    this.selectedPoi.set(poi);
   }
 
   private fetchWeather(track: TrackResponse): void {

@@ -102,6 +102,7 @@ public static class TracksEndpoints
         SplitIntoStages splitter,
         CommuneDataset communes,
         IMhPoiProvider mhPois,
+        IPoiProvider osmPois,
         ILogger<GenerateRoundTrip> logger,
         CancellationToken ct)
     {
@@ -191,12 +192,16 @@ public static class TracksEndpoints
                 }
             }
 
-            IReadOnlyList<PoiOnRouteDto>? pois = null;
+            var allPois = new List<PoiOnRouteDto>();
+
+            // Lance les deux enrichissements en parallèle pour ne pas les sommer.
+            var mhTask = mhPois.FindAlongTrackAsync(track.Points, ct);
+            var osmTask = osmPois.FindNearAsync(track.Points, 3000, PoiCategory.All, ct);
+            try { await Task.WhenAll(mhTask, osmTask); } catch { /* handled per-task below */ }
+
             try
             {
-                var mhList = await mhPois.FindAlongTrackAsync(track.Points, ct);
-                if (mhList.Count > 0)
-                    pois = mhList.Select(PoiOnRouteDto.From).ToList();
+                allPois.AddRange((await mhTask).Select(PoiOnRouteDto.From));
             }
             catch (Exception ex)
             {
@@ -204,6 +209,40 @@ public static class TracksEndpoints
                 warnings ??= [];
                 warnings.Add(new WarningDto("Enrichissement patrimoine indisponible."));
             }
+
+            try
+            {
+                static double Hav(Coordinate a, Coordinate b)
+                {
+                    const double R = 6_371_000;
+                    var dLat = (b.Latitude - a.Latitude) * Math.PI / 180;
+                    var dLon = (b.Longitude - a.Longitude) * Math.PI / 180;
+                    var x = Math.Sin(dLat / 2) * Math.Sin(dLat / 2)
+                            + Math.Cos(a.Latitude * Math.PI / 180)
+                              * Math.Cos(b.Latitude * Math.PI / 180)
+                              * Math.Sin(dLon / 2) * Math.Sin(dLon / 2);
+                    return R * 2 * Math.Atan2(Math.Sqrt(x), Math.Sqrt(1 - x));
+                }
+
+                var trackStart = track.Points[0];
+                foreach (var p in await osmTask)
+                {
+                    var distTrack = track.Points.Min(pt => Hav(pt, p.Location));
+                    if (distTrack > 3000) continue;
+                    var distStart = Hav(trackStart, p.Location);
+                    allPois.Add(PoiOnRouteDto.From(p, distStart, distTrack));
+                }
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "OSM POI lookup failed — continuing without OSM POIs");
+                warnings ??= [];
+                warnings.Add(new WarningDto("Points d'intérêt OpenStreetMap indisponibles."));
+            }
+
+            IReadOnlyList<PoiOnRouteDto>? pois = allPois.Count > 0
+                ? allPois.OrderBy(p => p.DistanceFromStartMeters).ToList()
+                : null;
 
             return Results.Ok(TrackResponse.From(track, stats, proposedDestination, stages, warnings, pois: pois, variants: variants));
         }

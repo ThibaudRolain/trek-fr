@@ -54,8 +54,15 @@ export interface DestinationInfo {
 }
 
 export interface PoiOnRoute {
+  id?: string;
+  source?: 'mh' | 'osm';
+  category?: string;
+  name?: string;
+  description?: string;
+  wikipediaTitle?: string;
+  wikidataId?: string;
   communeName: string;
-  monumentCount: number;
+  monumentCount?: number | null;
   latitude: number;
   longitude: number;
   distanceFromStartMeters: number;
