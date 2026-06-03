@@ -82,12 +82,13 @@ Légende priorité : 🟢 Quick win (<1h)  🟡 Medium (1-3h)  🟠 Gros chantie
   roadmap.md (section « Compléments 2026-06-03 »).
 
   🟢         O    Export GPX (téléchargement de la trace)                [x]
-                  → livré sur branche feature/gpx-export (commit 6cb77c0) :
-                    serializer client-side gpx-export.ts + 8 tests + bouton
-                    « Télécharger GPX ». Multi-étapes = 1 trk / N trkseg, ele
-                    inclus. Testé live (front 4205). MERGE EN ATTENTE : 2 tests
-                    map.component.spec pré-existants (refactor map d'une autre
-                    session) bloquent la CI verte — à coordonner avant merge.
+                  → MERGÉ sur main (ff ae6f0ec, 2026-06-03) : serializer
+                    client-side gpx-export.ts + 8 tests + bouton « Télécharger
+                    GPX ». Multi-étapes = 1 trk / N trkseg, ele inclus.
+                  → Le merge a aussi réparé des tests pré-existants rouges sur
+                    main : stubs TrackResponse (5 specs), map.component.spec
+                    (POI rendering Feature D), et UseCaseTests round-trip
+                    (pré-scale ORS 0.78). Suite verte : front 51/51, back 178/178.
 
   🟡         P    Comparer plusieurs traces sur la carte (UX Discover)   [ ]
                   variants[] EXISTE DÉJÀ dans TrackResponse mais la carte
