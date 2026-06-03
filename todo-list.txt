@@ -10,6 +10,7 @@ Légende priorité : 🟢 Quick win (<1h)  🟡 Medium (1-3h)  🟠 Gros chantie
 --------------------------------------------------------------------------------
 
   [ ]  Vérifier variants:null quand seed fourni (round-trip avec seed explicite)
+  [ ]  Nettoyer claude.txt (supprimer ou ajouter à .gitignore)
 
 --------------------------------------------------------------------------------
   BACKLOG
@@ -80,29 +81,51 @@ Légende priorité : 🟢 Quick win (<1h)  🟡 Medium (1-3h)  🟠 Gros chantie
   Analyse des deux sites de référence. Détail + cross-refs dans le mémo
   roadmap.md (section « Compléments 2026-06-03 »).
 
-  🟢         O    Export GPX (téléchargement de la trace)                [ ]
-                  → branche feature/gpx-export en attente de merge :
-                    2 tests map.component.spec bloquent la CI.
+  🟢         O    Export GPX (téléchargement de la trace)                [x]
+                  → livré sur branche feature/gpx-export (commit 6cb77c0) :
+                    serializer client-side gpx-export.ts + 8 tests + bouton
+                    « Télécharger GPX ». Multi-étapes = 1 trk / N trkseg, ele
+                    inclus. Testé live (front 4205). MERGE EN ATTENTE : 2 tests
+                    map.component.spec pré-existants (refactor map d'une autre
+                    session) bloquent la CI verte — à coordonner avant merge.
 
   🟡         P    Comparer plusieurs traces sur la carte (UX Discover)   [ ]
                   variants[] EXISTE DÉJÀ dans TrackResponse mais la carte
-                  n'en rend qu'une (map.component:renderSingleTrack).
-                  → lignes colorées + panneau galerie variantes.
+                  n'en rend qu'une (map.component:renderSingleTrack) →
+                  plomberie à moitié faite, inutilisée.
+                  → rendre toutes les variantes en lignes colorées (réutiliser
+                    STAGE_COLOR_EXPR du multi-stage) + panneau galerie : carte
+                    par variante (km/D+/surface/patrimoine), hover surligne,
+                    clic ouvre le panneau détail existant. Prolonge F.
 
   🟠         Q    Édition de la trace générée — façon gpx.studio          [ ]
-                  - Palier 1 : points « via » draggables → re-appel ORS
-                  - Palier 2 : anchors complets, toggle routing/hors-piste
+                  (explicitement demandé). Une proposition non éditable est
+                  à prendre ou à laisser.
+                  - Palier 1 : points « via » draggables → re-appel ORS avec
+                    coordinates[]. Handlers drag dans map.component.
+                  - Palier 2 : anchors complets (ajout/drag/suppr), toggle
+                    routing vs hors-piste, recalcul stats live.
+                  ⚠ foyer naturel du reroutage manuel par POI → fusionne
+                    avec I. Parker en feature_track_editing.md.
 
   🟡         R    Profil altimétrique interactif                         [ ]
-                  Graphe sous la carte, survol synchro carte↔graphe.
+                  Présent Komoot ET gpx.studio, absent ici (pas de svg/canvas
+                  dans le stats panel). Graphe sous la carte, survol synchro
+                  carte↔graphe. On a coords + D+/D-, manque altitude/point
+                  (ORS peut la renvoyer). Colorable par étape/surface.
 
   🟡         S    Cartes POI riches avec photo (Highlights Komoot)        [x]
-                  → livré dans D (panneau détail POI Wikidata P18 + Wikipedia)
+                  → livré dans D (panneau détail POI Wikidata P18 + Wikipedia
+                    + badge catégorie + lien Wikipedia)
 
   🟡         T    Découverte « autour d'ici » (pin Discover)             [ ]
+                  Clic « surprends-moi près d'ici » → plusieurs boucles de
+                  longueurs variées depuis un point = P seedé sur 1 point +
+                  dataset 31k communes scorées. Bon marché une fois P fait.
                   ⚠ dépend de P.
 
-  Ordre suggéré : O → D1 → P → Q(palier 1) → R → Q(palier 2).
+  Ordre suggéré : O → D1 → P → Q(palier 1) → S → R → Q(palier 2).
+  Chaque livraison rend immédiatement utilisable une feature déjà écrite.
 
 --------------------------------------------------------------------------------
   DÉPENDANCES
@@ -112,6 +135,7 @@ Légende priorité : 🟢 Quick win (<1h)  🟡 Medium (1-3h)  🟠 Gros chantie
   POI Slices 2+3 (C + D) ──────► I (Reroutage intelligent)
   Deploy stable ───────────────► H (Self-host ORS)
   Variants colorés (P) ────────► T (Découverte autour d'ici)
+  POI Slice 3 (E) + Overpass(D) ► S (Cartes POI photo)
   Édition trace (Q) ───────────► I (reroutage manuel par POI)
   Scoring POI (D1) ────────────► I (reroutage par densité POI fiable)
 
