@@ -27,3 +27,8 @@ Report.md
 
 # agent worktrees (transient)
 .claude/worktrees/
+
+# local agent / session artifacts (jamais versionnés)
+.claude/agents/
+.claude/projects/
+claude.txt

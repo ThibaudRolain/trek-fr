@@ -1,5 +1,6 @@
 {
   "permissions": {
+    "defaultMode": "bypassPermissions",
     "allow": [
       "mcp__context7__resolve-library-id",
       "mcp__context7__query-docs",
@@ -39,7 +40,10 @@
       "Bash(wait bg2e38ydh *)",
       "Read(//c/Users/bertr/AppData/Local/Temp/claude/C--Users-bertr-dev-trek-fr/c3795fcb-af4e-4954-888f-f0b4ccf39e80/tasks/**)",
       "WebFetch(domain:www.gites-de-france.com)",
-      "WebSearch"
+      "WebSearch",
+      "Bash(rm /c/Users/bertr/dev/trek-fr/.claude/worktrees/agent-a20fa3d9d92d8eb80/backend/TrekFr.Api/Program.cs.rej)",
+      "Bash(rm /c/Users/bertr/dev/trek-fr/.claude/worktrees/agent-a20fa3d9d92d8eb80/.claude/settings.local.json.rej)",
+      "Bash(rm /c/Users/bertr/dev/trek-fr/.claude/worktrees/agent-a20fa3d9d92d8eb80/frontend/src/app/app.html.rej)"
     ]
   }
 }
