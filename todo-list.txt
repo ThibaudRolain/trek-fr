@@ -1,0 +1,148 @@
+================================================================================
+  TREK-FR — TODO LIST                                    mis à jour : 2026-06-03
+================================================================================
+
+Légende statut : [ ] à faire  [~] en cours  [x] terminé
+Légende priorité : 🟢 Quick win (<1h)  🟡 Medium (1-3h)  🟠 Gros chantier (3h+)  🔵 Non attaqué
+
+--------------------------------------------------------------------------------
+  TÂCHES IMMÉDIATES (Report.md en suspens)
+--------------------------------------------------------------------------------
+
+  [ ]  Test UI live — /restart + vérifier variantes, hero image, markers POI
+  [ ]  Vérifier variants:null quand seed fourni (round-trip avec seed explicite)
+  [ ]  Nettoyer claude.txt (supprimer ou ajouter à .gitignore)
+
+--------------------------------------------------------------------------------
+  BACKLOG
+--------------------------------------------------------------------------------
+
+  Priorité  Réf   Tâche                                                  Statut
+  ────────  ────  ─────────────────────────────────────────────────────  ──────
+  🟢         A    Fix VAH — ~200 communes au lieu de 8                   [ ]
+                  (SPARQL Wikidata P131 au lieu de P166)
+
+  🟡         C    POI Slice 2 — noms individuels de monuments            [ ]
+                  (BuildCommunes → monuments-fr.json, markers séparés)
+
+  🟡         D    POI Slice 3 — Overpass OSM à la demande               [ ]
+                  (historic / tourism / natural=peak|viewpoint /
+                   amenity=shelter, buffer 500 m, warn si timeout)
+
+  🟡         E    Wikipedia summary au clic sur un POI                   [ ]
+                  (même pattern que hero image ville d'arrivée)
+
+  🟡         F    Sauvegarde traces — UI de gestion                      [ ]
+                  (localStorage MVP livré, manque liste/suppression/rename)
+
+  🟠         G    Train/bus retour                                       [ ]
+                  ⚠ bloqué Docker PostGIS (virtualisation BIOS/WSL2)
+                  - Ingestion GTFS transport.data.gouv.fr
+                  - Vue station_reachability
+                  - Intégration dans ProposeDestination
+
+  🟠         H    Round-trips > 100 km                                   [ ]
+                  ⚠ nécessite self-host ORS en prod
+                  (extract OSM France ~4 Go, 8-16 Go RAM)
+
+  🟠         I    Reroutage intelligent                                  [ ]
+                  (re-rank destinations par densité POI traversés)
+                  ⚠ dépend de C + D
+
+  🟠         J    IA                                                     [ ]
+                  - LLM re-ranking top-5 destinations
+                  - Descriptions de trek générées
+                  - NL input ("un trek d'une journée dans les Cévennes…")
+
+  🔵         K    Profils utilisateurs (marcheur / VTT / cycliste pro)   [ ]
+
+  🔵         L    Saison / calendrier dans le score patrimoine           [ ]
+
+  🔵         M    Mobile / PWA                                           [ ]
+
+  🔵         N    Partage / communauté (comptes + traces partagées)      [ ]
+
+--------------------------------------------------------------------------------
+  INSPIRATION KOMOOT DISCOVER + GPX.STUDIO (ajouté 2026-06-03)
+--------------------------------------------------------------------------------
+
+  Analyse des deux sites de référence. Détail + cross-refs dans le mémo
+  roadmap.md (section « Compléments 2026-06-03 »).
+
+  🟢         O    Export GPX (téléchargement de la trace)                [x]
+                  → livré sur branche feature/gpx-export (commit 6cb77c0) :
+                    serializer client-side gpx-export.ts + 8 tests + bouton
+                    « Télécharger GPX ». Multi-étapes = 1 trk / N trkseg, ele
+                    inclus. Testé live (front 4205). MERGE EN ATTENTE : 2 tests
+                    map.component.spec pré-existants (refactor map d'une autre
+                    session) bloquent la CI verte — à coordonner avant merge.
+                  ⚠ MANQUANT — writer GPX absent (seul un parser dormant
+                  existe), aucun bouton download. Dernière marche manquante
+                  de toutes les features livrées : sans ça, l'utilisateur ne
+                  peut pas charger la trace sur sa montre/GPS.
+                  → sérialiseur GPX Infrastructure + /tracks/export (ou blob
+                    côté client). Respecte product_vision (on propose, on
+                    n'uploade pas). ~1-2h. À FAIRE EN PREMIER.
+
+  🟡         P    Comparer plusieurs traces sur la carte (UX Discover)   [ ]
+                  variants[] EXISTE DÉJÀ dans TrackResponse mais la carte
+                  n'en rend qu'une (map.component:renderSingleTrack) →
+                  plomberie à moitié faite, inutilisée.
+                  → rendre toutes les variantes en lignes colorées (réutiliser
+                    STAGE_COLOR_EXPR du multi-stage) + panneau galerie : carte
+                    par variante (km/D+/surface/patrimoine), hover surligne,
+                    clic ouvre le panneau détail existant. Prolonge F.
+
+  🟠         Q    Édition de la trace générée — façon gpx.studio          [ ]
+                  (explicitement demandé). Une proposition non éditable est
+                  à prendre ou à laisser.
+                  - Palier 1 : points « via » draggables → re-appel ORS avec
+                    coordinates[]. Handlers drag dans map.component.
+                  - Palier 2 : anchors complets (ajout/drag/suppr), toggle
+                    routing vs hors-piste, recalcul stats live.
+                  ⚠ foyer naturel du reroutage manuel par POI → fusionne
+                    avec I. Parker en feature_track_editing.md.
+
+  🟡         R    Profil altimétrique interactif                         [ ]
+                  Présent Komoot ET gpx.studio, absent ici (pas de svg/canvas
+                  dans le stats panel). Graphe sous la carte, survol synchro
+                  carte↔graphe. On a coords + D+/D-, manque altitude/point
+                  (ORS peut la renvoyer). Colorable par étape/surface.
+
+  🟡         S    Cartes POI riches avec photo (Highlights Komoot)        [ ]
+                  ⮑ enrichit E : au lieu d'ouvrir Wikipedia direct
+                  (map.component:openWikipedia), popover inline = résumé +
+                  image (REST summary, 1 appel) + icône par type (point de
+                  vue / café / monument). Types eau/café/viewpoint via D.
+
+  🟡         T    Découverte « autour d'ici » (pin Discover)             [ ]
+                  Clic « surprends-moi près d'ici » → plusieurs boucles de
+                  longueurs variées depuis un point = P seedé sur 1 point +
+                  dataset 31k communes scorées. Bon marché une fois P fait.
+                  ⚠ dépend de P.
+
+  Ordre suggéré : O → P → Q(palier 1) → S → R → Q(palier 2).
+  Chaque livraison rend immédiatement utilisable une feature déjà écrite.
+
+--------------------------------------------------------------------------------
+  DÉPENDANCES
+--------------------------------------------------------------------------------
+
+  Docker PostGIS ──────────────► G (Train/bus retour)
+  POI Slices 2+3 (C + D) ──────► I (Reroutage intelligent)
+  Deploy stable ───────────────► H (Self-host ORS)
+  Variants colorés (P) ────────► T (Découverte autour d'ici)
+  POI Slice 3 (E) + Overpass(D) ► S (Cartes POI photo)
+  Édition trace (Q) ───────────► I (reroutage manuel par POI)
+
+--------------------------------------------------------------------------------
+  FEATURES PARKÉES (fichiers de référence)
+--------------------------------------------------------------------------------
+
+  feature_train.md          — Train/bus retour (G)
+  feature_long_round_trips.md — Round-trips >100 km (H)
+  feature_poi_on_route.md   — POI Slices 2-5 (C/D/E)
+  feature_weather.md        — Météo (livré ✓)
+  feature_arrival_city_details.md — City details (livré ✓)
+
+================================================================================
