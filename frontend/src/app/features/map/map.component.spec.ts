@@ -49,6 +49,7 @@ const { FakeMap, FakeMarker, mapInstances, markerInstances } = vi.hoisted(() => 
     resize() { this.resizeCount++; }
     remove() { this.removed = true; }
     getCanvas() { return this.canvas; }
+    queryRenderedFeatures() { return []; }
   }
 
   class FakeMarker {
@@ -161,8 +162,11 @@ describe('MapComponent', () => {
     fixture.componentRef.setInput('track', updated);
     fixture.detectChanges();
 
-    expect(map.sources.size).toBe(1);
-    expect(map.layers.size).toBe(1);
+    // 2 sources/couches : la trace + la couche POI (vide) que renderTrack ajoute
+    // systématiquement depuis la Feature D. L'important ici : pas de duplication
+    // au ré-render (sinon on monterait à 4).
+    expect(map.sources.size).toBe(2);
+    expect(map.layers.size).toBe(2);
     expect(map.getSource('track')!.data).toBe(updated.geojson);
     expect(map.fitBoundsCalls).toHaveLength(2);
   });
