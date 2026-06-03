@@ -3,7 +3,7 @@ import { vi } from 'vitest';
 // Hoisted : les classes fakes doivent être construites dans la factory de vi.mock,
 // qui est remontée au top du module. On partage les tableaux d'instances pour pouvoir
 // les inspecter depuis les tests.
-const { FakeMap, FakeMarker, mapInstances, markerInstances } = vi.hoisted(() => {
+const { FakeMap, FakeMarker, FakeScaleControl, mapInstances, markerInstances } = vi.hoisted(() => {
   const mapInstances: FakeMapT[] = [];
   const markerInstances: FakeMarkerT[] = [];
 
@@ -46,10 +46,17 @@ const { FakeMap, FakeMarker, mapInstances, markerInstances } = vi.hoisted(() => 
     addLayer(layer: { id: string }) { this.layers.add(layer.id); }
     removeLayer(id: string) { this.layers.delete(id); }
     fitBounds(bounds: any, options: any) { this.fitBoundsCalls.push({ bounds, options }); }
+    flyTo(options: any) { this.flyToCalls.push(options); }
+    flyToCalls: any[] = [];
+    addControl(_control: any, _position?: string) { return this; }
     resize() { this.resizeCount++; }
     remove() { this.removed = true; }
     getCanvas() { return this.canvas; }
     queryRenderedFeatures() { return []; }
+  }
+
+  class FakeScaleControl {
+    constructor(public opts?: any) {}
   }
 
   class FakeMarker {
@@ -66,15 +73,18 @@ const { FakeMap, FakeMarker, mapInstances, markerInstances } = vi.hoisted(() => 
     remove() { this.removed = true; }
   }
 
-  return { FakeMap, FakeMarker, mapInstances, markerInstances };
+  return { FakeMap, FakeMarker, FakeScaleControl, mapInstances, markerInstances };
 });
 
 vi.mock('maplibre-gl', () => ({
   Map: FakeMap,
   Marker: FakeMarker,
+  ScaleControl: FakeScaleControl,
 }));
 
 import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { MapComponent } from './map.component';
 import type { TrackResponse } from '../tracks/track.models';
 
@@ -102,7 +112,10 @@ function makeTrack(overrides: Partial<TrackResponse> = {}): TrackResponse {
 }
 
 function setup() {
-  TestBed.configureTestingModule({ imports: [MapComponent] });
+  TestBed.configureTestingModule({
+    imports: [MapComponent],
+    providers: [provideHttpClient(), provideHttpClientTesting()],
+  });
   const fixture = TestBed.createComponent(MapComponent);
   fixture.detectChanges(); // lance ngAfterViewInit → Map créée
   const map = mapInstances[mapInstances.length - 1];

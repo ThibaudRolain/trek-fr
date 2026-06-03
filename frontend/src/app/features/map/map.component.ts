@@ -15,10 +15,12 @@ import {
   LngLatBoundsLike,
   Map as MapLibreMap,
   Marker,
+  ScaleControl,
   StyleSpecification,
 } from 'maplibre-gl';
 import type { FeatureCollection, Feature, LineString, Point } from 'geojson';
 import type { LatLon, PoiOnRoute, StageDto, TrackResponse } from '../tracks/track.models';
+import { LocationSearchComponent, type LocationSelection } from './location-search.component';
 
 const IGN_STYLE: StyleSpecification = {
   version: 8,
@@ -63,7 +65,17 @@ const STAGE_COLOR_EXPR = [
 @Component({
   selector: 'app-map',
   standalone: true,
-  template: `<div #mapContainer style="position:absolute; inset:0;"></div>`,
+  imports: [LocationSearchComponent],
+  template: `
+    <div #mapContainer style="position:absolute; inset:0;"></div>
+    <div
+      style="position:absolute; top:1rem; left:50%; transform:translateX(-50%); z-index:20; width:20rem; max-width:calc(100% - 2rem);"
+    >
+      <app-location-search
+        (locationSelected)="onLocationSelected($event)"
+      ></app-location-search>
+    </div>
+  `,
   styles: [
     `
       :host {
@@ -136,6 +148,10 @@ export class MapComponent implements AfterViewInit, OnDestroy {
       zoom: 5.5,
       attributionControl: { compact: true },
     });
+    this.map.addControl(
+      new ScaleControl({ maxWidth: 120, unit: 'metric' }),
+      'bottom-left',
+    );
     this.map.on('load', () => {
       this.ready.set(true);
       this.map?.resize();
@@ -157,6 +173,21 @@ export class MapComponent implements AfterViewInit, OnDestroy {
     this.endMarker?.remove();
     this.map?.remove();
     this.map = undefined;
+  }
+
+  /** Recherche de lieu (Nominatim) : recentre la carte sur le résultat sélectionné. */
+  onLocationSelected(sel: LocationSelection): void {
+    const map = this.map;
+    if (!map) return;
+    if (sel.bbox) {
+      const [minLon, minLat, maxLon, maxLat] = sel.bbox;
+      map.fitBounds(
+        [[minLon, minLat], [maxLon, maxLat]] as LngLatBoundsLike,
+        { padding: 80, duration: 800 },
+      );
+    } else {
+      map.flyTo({ center: [sel.center.lon, sel.center.lat], zoom: 13, duration: 800 });
+    }
   }
 
   private renderTrack(track: TrackResponse | null): void {
