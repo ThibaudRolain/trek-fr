@@ -45,8 +45,11 @@ Légende priorité : 🟢 Quick win (<1h)  🟡 Medium (1-3h)  🟠 Gros chantie
                   → livré dans D (poi-detail-panel : cascade Wikidata P18
                     + Wikipedia titre + Wikipedia nom fallback)
 
-  🟡         F    Sauvegarde traces — UI de gestion                      [ ]
-                  (localStorage MVP livré, manque liste/suppression/rename)
+  🟡         F    Sauvegarde traces — UI de gestion                      [x]
+                  → livré commit 590b1fc (2026-06-03) : rename inline (✎)
+                    + « Tout effacer », modales in-app (remplacent
+                    window.prompt/confirm), rename() service. Front 63/63.
+                  → Retro : docs/merges/2026-06-03-saved-tracks-ui.md
 
   🟠         G    Train/bus retour                                       [ ]
                   ⚠ bloqué Docker PostGIS (virtualisation BIOS/WSL2)
