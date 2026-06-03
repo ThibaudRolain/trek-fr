@@ -18,10 +18,10 @@ Légende priorité : 🟢 Quick win (<1h)  🟡 Medium (1-3h)  🟠 Gros chantie
 
   Priorité  Réf   Tâche                                                  Statut
   ────────  ────  ─────────────────────────────────────────────────────  ──────
-  🟢         A    Fix VAH — ~200 communes au lieu de 8                   [ ]
+  🟢         A    Fix VAH — ~200 communes au lieu de 8                   [x]
                   (SPARQL Wikidata P131 au lieu de P166)
 
-  🟡         C    POI Slice 2 — noms individuels de monuments            [ ]
+  🟡         C    POI Slice 2 — noms individuels de monuments            [x]
                   (BuildCommunes → monuments-fr.json, markers séparés)
 
   🟡         D    POI Slice 3 — Overpass OSM                             [x]
