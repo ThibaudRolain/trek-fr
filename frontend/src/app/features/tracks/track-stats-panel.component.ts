@@ -1,6 +1,7 @@
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import type { CompositionDto, CompositionEntry, DestinationInfo, TrackResponse, TrackStats, WarningDto } from './track.models';
 import { SavedTracksService } from './saved-tracks.service';
+import { downloadGpx } from './gpx-export';
 
 const WAYTYPE_LABELS: Record<number, string> = {
   0: 'Autre',
@@ -154,18 +155,28 @@ const BAR_COLORS_WAYTYPE: Record<number, string> = {
           </div>
         }
 
-        <button
-          type="button"
-          (click)="saveTrack(t)"
-          [disabled]="justSaved()"
-          class="mt-3 w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-200 hover:border-emerald-500 hover:text-emerald-400 disabled:cursor-not-allowed disabled:text-slate-500"
-        >
-          @if (justSaved()) {
-            Sauvegardée ✓
-          } @else {
-            Sauver cette trace
-          }
-        </button>
+        <div class="mt-3 flex gap-2">
+          <button
+            type="button"
+            (click)="saveTrack(t)"
+            [disabled]="justSaved()"
+            class="flex-1 rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-200 hover:border-emerald-500 hover:text-emerald-400 disabled:cursor-not-allowed disabled:text-slate-500"
+          >
+            @if (justSaved()) {
+              Sauvegardée ✓
+            } @else {
+              Sauver
+            }
+          </button>
+          <button
+            type="button"
+            (click)="exportGpx(t)"
+            title="Télécharger la trace au format GPX (montre, GPS, smartphone)"
+            class="flex-1 rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-200 hover:border-sky-500 hover:text-sky-400"
+          >
+            Télécharger GPX
+          </button>
+        </div>
       </div>
     }
   `,
@@ -249,5 +260,9 @@ export class TrackStatsPanelComponent {
     this.saved.save(track, name);
     this.justSaved.set(true);
     setTimeout(() => this.justSaved.set(false), 2000);
+  }
+
+  exportGpx(track: TrackResponse): void {
+    downloadGpx(track);
   }
 }
