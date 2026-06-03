@@ -18,6 +18,13 @@ const sampleTrack: TrackResponse = {
   },
   bbox: null,
   proposedDestinationName: null,
+  destinationInfo: null,
+  stages: null,
+  warnings: null,
+  seed: null,
+  poisOnRoute: null,
+  composition: null,
+  variants: null,
 };
 
 describe('TrackStatsPanelComponent', () => {

@@ -16,6 +16,10 @@ function makeTrack(coordinates: [number, number][]): TrackResponse {
     stages: null,
     warnings: null,
     seed: null,
+    destinationInfo: null,
+    poisOnRoute: null,
+    composition: null,
+    variants: null,
   };
 }
 

@@ -11,6 +11,13 @@ const stubTrack: TrackResponse = {
   geojson: { type: 'Feature', geometry: { type: 'LineString', coordinates: [] }, properties: {} },
   bbox: null,
   proposedDestinationName: null,
+  destinationInfo: null,
+  stages: null,
+  warnings: null,
+  seed: null,
+  poisOnRoute: null,
+  composition: null,
+  variants: null,
 };
 
 describe('TrackService', () => {
@@ -50,6 +57,11 @@ describe('TrackService', () => {
       mode: 'roundTrip',
       endLatitude: null,
       endLongitude: null,
+      splitStages: false,
+      stageDistanceKm: null,
+      stageElevationGain: null,
+      minElevationGainMeters: null,
+      maxElevationGainMeters: null,
     });
     req.flush(stubTrack);
   });

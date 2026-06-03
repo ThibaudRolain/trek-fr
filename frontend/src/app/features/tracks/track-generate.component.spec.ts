@@ -11,6 +11,13 @@ const stubTrack: TrackResponse = {
   geojson: { type: 'Feature', geometry: { type: 'LineString', coordinates: [] }, properties: {} },
   bbox: null,
   proposedDestinationName: null,
+  destinationInfo: null,
+  stages: null,
+  warnings: null,
+  seed: null,
+  poisOnRoute: null,
+  composition: null,
+  variants: null,
 };
 
 function setup() {

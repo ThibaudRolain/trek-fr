@@ -89,6 +89,13 @@ function makeTrack(overrides: Partial<TrackResponse> = {}): TrackResponse {
     },
     bbox: [2.35, 48.85, 2.36, 48.86],
     proposedDestinationName: null,
+    destinationInfo: null,
+    stages: null,
+    warnings: null,
+    seed: null,
+    poisOnRoute: null,
+    composition: null,
+    variants: null,
     ...overrides,
   };
 }
