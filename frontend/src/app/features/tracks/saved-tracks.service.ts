@@ -28,6 +28,16 @@ export class SavedTracksService {
     return entry;
   }
 
+  rename(id: string, name: string): void {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    const next = this._tracks().map((t) =>
+      t.id === id ? { ...t, name: trimmed } : t,
+    );
+    this._tracks.set(next);
+    this.persist(next);
+  }
+
   remove(id: string): void {
     const next = this._tracks().filter((t) => t.id !== id);
     this._tracks.set(next);

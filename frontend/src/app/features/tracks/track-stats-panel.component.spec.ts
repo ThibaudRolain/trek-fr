@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { TrackStatsPanelComponent } from './track-stats-panel.component';
+import { SavedTracksService } from './saved-tracks.service';
 import type { TrackResponse } from './track.models';
 
 const sampleTrack: TrackResponse = {
@@ -59,5 +60,51 @@ describe('TrackStatsPanelComponent', () => {
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('Arrivée proposée');
     expect(text).toContain('Sarlat-la-Canéda');
+  });
+
+  it('opens the save modal when Sauver is clicked and pre-fills the name', () => {
+    const fixture = TestBed.createComponent(TrackStatsPanelComponent);
+    fixture.componentRef.setInput('track', sampleTrack);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const sauverBtn = Array.from(el.querySelectorAll('button')).find(b => b.textContent?.includes('Sauver'));
+    sauverBtn?.click();
+    fixture.detectChanges();
+    const dialog = el.querySelector('[role="dialog"]');
+    expect(dialog).not.toBeNull();
+    const input = dialog?.querySelector('input') as HTMLInputElement | null;
+    expect(input?.value).toBe('Sample');
+  });
+
+  it('calls SavedTracksService.save and sets justSaved when modal is confirmed', () => {
+    const fixture = TestBed.createComponent(TrackStatsPanelComponent);
+    const savedSvc = TestBed.inject(SavedTracksService);
+    const saveSpy = vi.spyOn(savedSvc, 'save');
+    fixture.componentRef.setInput('track', sampleTrack);
+    fixture.detectChanges();
+    // Open modal
+    fixture.componentInstance.openSaveModal(sampleTrack);
+    fixture.detectChanges();
+    // Confirm
+    fixture.componentInstance.confirmSave();
+    fixture.detectChanges();
+    expect(saveSpy).toHaveBeenCalledWith(sampleTrack, 'Sample');
+    expect(fixture.componentInstance.justSaved()).toBe(true);
+    // Modal should be closed
+    expect(fixture.componentInstance.saveModalOpen()).toBe(false);
+  });
+
+  it('closes the modal without saving when cancelSave is called', () => {
+    const fixture = TestBed.createComponent(TrackStatsPanelComponent);
+    const savedSvc = TestBed.inject(SavedTracksService);
+    const saveSpy = vi.spyOn(savedSvc, 'save');
+    fixture.componentRef.setInput('track', sampleTrack);
+    fixture.detectChanges();
+    fixture.componentInstance.openSaveModal(sampleTrack);
+    fixture.detectChanges();
+    fixture.componentInstance.cancelSave();
+    fixture.detectChanges();
+    expect(saveSpy).not.toHaveBeenCalled();
+    expect(fixture.componentInstance.saveModalOpen()).toBe(false);
   });
 });

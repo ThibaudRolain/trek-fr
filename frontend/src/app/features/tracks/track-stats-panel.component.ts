@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, viewChild, ElementRef } from '@angular/core';
 import type { CompositionDto, CompositionEntry, DestinationInfo, TrackResponse, TrackStats, WarningDto } from './track.models';
 import { SavedTracksService } from './saved-tracks.service';
 import { downloadGpx } from './gpx-export';
@@ -158,7 +158,7 @@ const BAR_COLORS_WAYTYPE: Record<number, string> = {
         <div class="mt-3 flex gap-2">
           <button
             type="button"
-            (click)="saveTrack(t)"
+            (click)="openSaveModal(t)"
             [disabled]="justSaved()"
             class="flex-1 rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-200 hover:border-emerald-500 hover:text-emerald-400 disabled:cursor-not-allowed disabled:text-slate-500"
           >
@@ -179,6 +179,55 @@ const BAR_COLORS_WAYTYPE: Record<number, string> = {
         </div>
       </div>
     }
+
+    @if (saveModalOpen()) {
+      <div
+        class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-sm"
+        (click)="cancelSave()"
+        (keydown.escape)="cancelSave()"
+        role="presentation"
+      >
+        <div
+          class="w-80 max-w-[90vw] rounded-lg border border-slate-700 bg-slate-900 p-5 shadow-xl"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Nommer la trace"
+          (click)="$event.stopPropagation()"
+          (keydown.escape)="cancelSave()"
+        >
+          <h3 class="mb-3 font-medium text-slate-100">Nommer la trace</h3>
+          <input
+            #saveNameInput
+            type="text"
+            [value]="saveName()"
+            (input)="saveName.set($any($event.target).value)"
+            (keydown.enter)="confirmSave()"
+            (keydown.escape)="cancelSave()"
+            class="w-full rounded border border-slate-600 bg-slate-800 px-2.5 py-1.5 text-xs text-slate-100 outline-none focus:border-emerald-500"
+            aria-label="Nom de la trace"
+          />
+          <div class="mt-4 flex justify-end gap-2">
+            <button
+              type="button"
+              (click)="cancelSave()"
+              class="rounded border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs text-slate-400 hover:border-slate-600 hover:text-slate-200"
+              aria-label="Annuler"
+            >
+              Annuler
+            </button>
+            <button
+              type="button"
+              (click)="confirmSave()"
+              [disabled]="saveName().trim() === ''"
+              class="rounded border border-emerald-600 bg-emerald-700 px-3 py-1.5 text-xs text-white hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
+              aria-label="Sauver"
+            >
+              Sauver
+            </button>
+          </div>
+        </div>
+      </div>
+    }
   `,
 })
 export class TrackStatsPanelComponent {
@@ -186,6 +235,10 @@ export class TrackStatsPanelComponent {
   readonly track = input<TrackResponse | null>(null);
   readonly justSaved = signal(false);
   readonly heroImageUrl = signal<string | null>(null);
+  readonly saveModalOpen = signal(false);
+  readonly saveName = signal('');
+
+  private readonly saveNameInput = viewChild<ElementRef<HTMLInputElement>>('saveNameInput');
 
   readonly destinationInfo = computed<DestinationInfo | null>(() => this.track()?.destinationInfo ?? null);
 
@@ -251,15 +304,26 @@ export class TrackStatsPanelComponent {
     return `https://www.abritel.fr/search?q=${encodeURIComponent(name + ', France')}`;
   }
 
-  saveTrack(track: TrackResponse): void {
+  openSaveModal(track: TrackResponse): void {
     const suggested = track.proposedDestinationName
       ?? track.name
       ?? `Trace ${(track.stats.distanceMeters / 1000).toFixed(0)} km`;
-    const name = window.prompt('Nom de la trace', suggested);
-    if (name === null) return;
-    this.saved.save(track, name);
+    this.saveName.set(suggested);
+    this.saveModalOpen.set(true);
+    setTimeout(() => this.saveNameInput()?.nativeElement.focus(), 0);
+  }
+
+  confirmSave(): void {
+    const t = this.track();
+    if (!t) return;
+    this.saved.save(t, this.saveName());
+    this.saveModalOpen.set(false);
     this.justSaved.set(true);
     setTimeout(() => this.justSaved.set(false), 2000);
+  }
+
+  cancelSave(): void {
+    this.saveModalOpen.set(false);
   }
 
   exportGpx(track: TrackResponse): void {
