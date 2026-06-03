@@ -9,8 +9,9 @@ Légende priorité : 🟢 Quick win (<1h)  🟡 Medium (1-3h)  🟠 Gros chantie
   TÂCHES IMMÉDIATES
 --------------------------------------------------------------------------------
 
-  [ ]  Vérifier variants:null quand seed fourni (round-trip avec seed explicite)
-  [ ]  Nettoyer claude.txt (supprimer ou ajouter à .gitignore)
+  [x]  Vérifier variants:null quand seed fourni (round-trip avec seed explicite)
+       → vérifié : TracksEndpoints l.158 (seed/filtre → ExecuteAsync, variants reste null)
+  [x]  Nettoyer claude.txt (déjà dans .gitignore l.34, non suivi par git)
 
 --------------------------------------------------------------------------------
   BACKLOG
