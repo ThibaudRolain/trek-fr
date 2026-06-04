@@ -19,7 +19,8 @@ public sealed record TrackResponse(
     int? Seed,
     IReadOnlyList<PoiOnRouteDto>? PoisOnRoute,
     CompositionDto? Composition,
-    IReadOnlyList<TrackVariantDto>? Variants = null)
+    IReadOnlyList<TrackVariantDto>? Variants = null,
+    int[][]? WayTypeSegments = null)
 {
     public static TrackResponse From(
         Track track,
@@ -45,8 +46,16 @@ public sealed record TrackResponse(
             seed,
             pois,
             CompositionDto.From(stats),
-            variants);
+            variants,
+            BuildWayTypeSegments(stats.WayTypeSegments));
     }
+
+    /// <summary>
+    /// Aplati les segments de type de voie en <c>[start, end, typeId]</c> compacts pour le front
+    /// (coloriage du profil altimétrique). null si ORS n'a pas renvoyé de segments.
+    /// </summary>
+    internal static int[][]? BuildWayTypeSegments(IReadOnlyList<WayTypeSegment>? segments) =>
+        segments is null ? null : segments.Select(s => new[] { s.Start, s.End, s.TypeId }).ToArray();
 
     public static TrackResponse From(ImportedTrack imported) => From(imported.Track, imported.Stats);
     public static TrackResponse From(GeneratedTrack generated, IReadOnlyList<PoiOnRouteDto>? pois = null) =>

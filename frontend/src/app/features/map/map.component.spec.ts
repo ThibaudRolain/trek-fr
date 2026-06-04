@@ -33,6 +33,11 @@ const { FakeMap, FakeMarker, FakeScaleControl, mapInstances, markerInstances } =
     fireClick(lngLat: { lat: number; lng: number }) {
       this.listeners.get('click')?.forEach((h) => h({ lngLat }));
     }
+    fireMouseMove(lngLat: { lng: number; lat: number }, point: { x: number; y: number }) {
+      this.listeners.get('mousemove')?.forEach((h) => h({ lngLat, point }));
+    }
+    // Projection factice déterministe : 1 degré = 1000 px. Suffit pour tester le seuil pixel.
+    project(lngLat: [number, number]) { return { x: lngLat[0] * 1000, y: lngLat[1] * 1000 }; }
     getSource(id: string) { return this.sources.get(id); }
     addSource(id: string, cfg: { data: any }) {
       const src = {
@@ -267,5 +272,58 @@ describe('MapComponent', () => {
 
     expect(map.removed).toBe(true);
     expect(markerInstances[0].removed).toBe(true);
+  });
+
+  it('renders a hover-point marker at the interpolated position from hoverDistanceMeters', () => {
+    const { fixture, map } = setup();
+    fixture.componentRef.setInput('track', makeTrack());
+    fixture.detectChanges();
+
+    fixture.componentRef.setInput('hoverDistanceMeters', 10);
+    fixture.detectChanges();
+
+    expect(map.getLayer('hover-point-circle')).toBeDefined();
+    const src = map.getSource('hover-point');
+    expect(src).toBeDefined();
+    expect(src!.data.features).toHaveLength(1);
+    expect(src!.data.features[0].geometry.type).toBe('Point');
+  });
+
+  it('clears the hover-point marker when hoverDistanceMeters becomes null', () => {
+    const { fixture, map } = setup();
+    fixture.componentRef.setInput('track', makeTrack());
+    fixture.detectChanges();
+    fixture.componentRef.setInput('hoverDistanceMeters', 10);
+    fixture.detectChanges();
+
+    fixture.componentRef.setInput('hoverDistanceMeters', null);
+    fixture.detectChanges();
+
+    expect(map.getSource('hover-point')!.data.features).toHaveLength(0);
+  });
+
+  it('emits trackHover with a distance when the cursor follows the track, null when far', () => {
+    // Stub synchrone : exécute le callback tout de suite. On renvoie 0 pour que le garde
+    // « une frame déjà programmée » se réarme (le callback remet hoverRafId à 0 avant le return).
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
+      cb(0);
+      return 0;
+    });
+    const { fixture, map } = setup();
+    fixture.componentRef.setInput('track', makeTrack());
+    fixture.detectChanges();
+    const received: Array<number | null> = [];
+    fixture.componentRef.instance.trackHover.subscribe((d) => received.push(d));
+
+    // Curseur pile sur la 2ᵉ coordonnée (projetée au même pixel) → émet sa distance > 0.
+    map.fireMouseMove({ lng: 2.36, lat: 48.86 }, { x: 2360, y: 48860 });
+    expect(received).toHaveLength(1);
+    expect(received[0]).toBeGreaterThan(0);
+
+    // Curseur loin de la trace (en pixels) → null.
+    map.fireMouseMove({ lng: 2.36, lat: 48.86 }, { x: 9999, y: 9999 });
+    expect(received[received.length - 1]).toBeNull();
+
+    vi.unstubAllGlobals();
   });
 });

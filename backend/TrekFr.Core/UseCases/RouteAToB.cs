@@ -26,7 +26,7 @@ public sealed class RouteAToB(IRoutingProvider router)
         }
 
         var stats = extras is not null
-            ? baseStats with { Surface = extras.Surface, WayTypes = extras.WayTypes }
+            ? baseStats with { Surface = extras.Surface, WayTypes = extras.WayTypes, WayTypeSegments = extras.WayTypeSegments }
             : baseStats;
         return new GeneratedTrack(track, stats);
     }

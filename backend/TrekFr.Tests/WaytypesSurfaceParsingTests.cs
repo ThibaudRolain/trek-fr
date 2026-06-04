@@ -46,6 +46,24 @@ public class WaytypesSurfaceParsingTests
         }
         """;
 
+    // Payload avec summary waytype mais SANS tableau values (ORS l'omet parfois)
+    private const string OrsWayTypeSummaryNoValues = """
+        {
+          "features": [
+            {
+              "geometry": { "coordinates": [[2.35, 48.85, 35.0], [2.36, 48.86, 40.0]] },
+              "properties": {
+                "extras": {
+                  "waytype": {
+                    "summary": [ {"value":4,"amount":100.0,"distance":2000.0} ]
+                  }
+                }
+              }
+            }
+          ]
+        }
+        """;
+
     // Payload sans extras (ORS ne retourne pas toujours le bloc selon le profil/zone)
     private const string OrsWithoutExtras = """
         {
@@ -125,6 +143,29 @@ public class WaytypesSurfaceParsingTests
         Assert.Equal(0, second.TypeId);
         Assert.Equal(37.5, second.Amount);
         Assert.Equal(750.0, second.Distance);
+    }
+
+    [Fact]
+    public void ParseExtras_parses_waytype_segments_from_values()
+    {
+        var properties = DeserializeProperties(OrsWithExtras);
+        var extras = OpenRouteServiceRouter.ParseExtras(properties);
+
+        Assert.NotNull(extras!.WayTypeSegments);
+        Assert.Equal(2, extras.WayTypeSegments!.Count);
+        Assert.Equal(new WayTypeSegment(0, 5, 4), extras.WayTypeSegments[0]);
+        Assert.Equal(new WayTypeSegment(5, 7, 4), extras.WayTypeSegments[1]);
+    }
+
+    [Fact]
+    public void ParseExtras_waytype_segments_null_when_values_absent()
+    {
+        var properties = DeserializeProperties(OrsWayTypeSummaryNoValues);
+        var extras = OpenRouteServiceRouter.ParseExtras(properties);
+
+        Assert.NotNull(extras);
+        Assert.NotNull(extras!.WayTypes); // l'agrégat reste là
+        Assert.Null(extras.WayTypeSegments); // mais pas de segments → dégradation gracieuse
     }
 
     [Fact]

@@ -90,6 +90,8 @@ export interface TrackResponse {
   poisOnRoute: PoiOnRoute[] | null;
   composition: CompositionDto | null;
   variants: TrackVariantDto[] | null;
+  /** Segments de type de voie ORS [startIdx, endIdx, typeId] indexés sur geojson.coordinates. */
+  wayTypeSegments?: number[][] | null;
 }
 
 export interface LatLon {

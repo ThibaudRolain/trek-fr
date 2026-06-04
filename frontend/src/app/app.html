@@ -16,8 +16,10 @@
       [startPoint]="startPoint()"
       [endPoint]="endPoint()"
       [focusBbox]="focusBbox()"
+      [hoverDistanceMeters]="hoverDistance()"
       (mapClick)="onMapClick($event)"
       (poiClicked)="onPoiClicked($event)"
+      (trackHover)="hoverDistance.set($event)"
     ></app-map>
     <app-poi-detail-panel
       [poi]="selectedPoi()"
@@ -49,5 +51,16 @@
         <app-track-weather-panel [forecasts]="weather()"></app-track-weather-panel>
       </div>
     </aside>
+
+    <!-- Profil altimétrique : bandeau bas, entre les deux panneaux latéraux -->
+    <div class="pointer-events-none absolute bottom-4 left-[21rem] right-[19rem]">
+      <div class="pointer-events-auto">
+        <app-elevation-chart
+          [track]="track()"
+          [hoverDistanceMeters]="hoverDistance()"
+          (hover)="hoverDistance.set($event)"
+        ></app-elevation-chart>
+      </div>
+    </div>
   </main>
 </div>

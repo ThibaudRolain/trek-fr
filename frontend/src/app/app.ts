@@ -5,6 +5,7 @@ import { TrackStatsPanelComponent } from './features/tracks/track-stats-panel.co
 import { TrackWeatherPanelComponent } from './features/tracks/track-weather-panel.component';
 import { SavedTracksPanelComponent } from './features/tracks/saved-tracks-panel.component';
 import { StagesPanelComponent } from './features/tracks/stages-panel.component';
+import { ElevationChartComponent } from './features/tracks/elevation-chart.component';
 import { PoiDetailPanelComponent } from './features/map/poi-detail-panel.component';
 import { TrackService } from './features/tracks/track.service';
 import type {
@@ -26,6 +27,7 @@ import type {
     TrackWeatherPanelComponent,
     SavedTracksPanelComponent,
     StagesPanelComponent,
+    ElevationChartComponent,
     PoiDetailPanelComponent,
   ],
   templateUrl: './app.html',
@@ -41,6 +43,8 @@ export class App {
   readonly mode = signal<TrackMode>('roundTrip');
   readonly focusBbox = signal<[number, number, number, number] | null>(null);
   readonly weather = signal<PointWeather[] | null>(null);
+  /** Distance-depuis-le-départ (m) survolée — source unique partagée carte ↔ profil. */
+  readonly hoverDistance = signal<number | null>(null);
 
   onMapClick(point: LatLon): void {
     this.focusBbox.set(null);

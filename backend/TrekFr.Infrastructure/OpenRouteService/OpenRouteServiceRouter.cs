@@ -122,9 +122,30 @@ public sealed class OpenRouteServiceRouter(
             e => new SurfaceEntry((int)e.Value, e.Amount, e.Distance));
         var waytypes = ParseSummary<WayTypeEntry>(properties.Extras, "waytype",
             e => new WayTypeEntry((int)e.Value, e.Amount, e.Distance));
+        var wayTypeSegments = ParseSegments(properties.Extras, "waytype");
 
         if (surface is null && waytypes is null) return null;
-        return new TrackExtras(surface, waytypes);
+        return new TrackExtras(surface, waytypes, wayTypeSegments);
+    }
+
+    /// <summary>
+    /// ORS expose, en plus du <c>summary</c> agrégé, un tableau <c>values</c> de segments
+    /// <c>[startIdx, endIdx, typeId]</c> indexés sur la géométrie. On le conserve pour colorer
+    /// le profil altimétrique par type de voie. Absent / malformé → null (dégradation gracieuse).
+    /// </summary>
+    private static List<WayTypeSegment>? ParseSegments(
+        Dictionary<string, OrsExtraData> extras, string key)
+    {
+        if (!extras.TryGetValue(key, out var data)) return null;
+        if (data.Values is not { Count: > 0 }) return null;
+
+        var result = new List<WayTypeSegment>(data.Values.Count);
+        foreach (var v in data.Values)
+        {
+            if (v.Count < 3) continue;
+            result.Add(new WayTypeSegment((int)v[0], (int)v[1], (int)v[2]));
+        }
+        return result.Count > 0 ? result : null;
     }
 
     private static List<T>? ParseSummary<T>(
@@ -253,6 +274,9 @@ public sealed class OrsExtraData
 {
     [JsonPropertyName("summary")]
     public List<OrsSummaryEntry>? Summary { get; init; }
+
+    [JsonPropertyName("values")]
+    public List<List<double>>? Values { get; init; }
 }
 
 public sealed class OrsSummaryEntry

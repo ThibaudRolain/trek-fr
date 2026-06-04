@@ -18,8 +18,9 @@ import {
   ScaleControl,
   StyleSpecification,
 } from 'maplibre-gl';
-import type { FeatureCollection, Feature, LineString, Point } from 'geojson';
+import type { FeatureCollection, Feature, LineString, Point, Position } from 'geojson';
 import type { LatLon, PoiOnRoute, StageDto, TrackResponse } from '../tracks/track.models';
+import { cumulativeDistances, pointAtDistance } from '../tracks/track-geometry';
 import { LocationSearchComponent, type LocationSelection } from './location-search.component';
 
 const IGN_STYLE: StyleSpecification = {
@@ -54,6 +55,11 @@ const STAGE_ENDS_LABEL_LAYER_ID = 'stage-ends-label';
 const POIS_SOURCE_ID = 'pois';
 const POIS_CIRCLE_LAYER_ID = 'pois-circle';
 const POIS_LABEL_LAYER_ID = 'pois-label';
+const HOVER_SOURCE_ID = 'hover-point';
+const HOVER_LAYER_ID = 'hover-point-circle';
+
+/** Au-delà de ce rayon (px) entre le curseur et la trace, on n'émet pas de survol. */
+const HOVER_PIXEL_THRESHOLD = 40;
 
 const STAGE_COLOR_EXPR = [
   'match',
@@ -94,14 +100,26 @@ export class MapComponent implements AfterViewInit, OnDestroy {
   readonly startPoint = input<LatLon | null>(null);
   readonly endPoint = input<LatLon | null>(null);
   readonly focusBbox = input<[number, number, number, number] | null>(null);
+  /** Distance-depuis-le-départ (m) du point survolé sur le graphe → marqueur sur la carte. */
+  readonly hoverDistanceMeters = input<number | null>(null);
   readonly mapClick = output<LatLon>();
   readonly poiClicked = output<PoiOnRoute>();
+  /** Distance-depuis-le-départ (m) quand le curseur longe la trace, ou null. */
+  readonly trackHover = output<number | null>();
 
   private map?: MapLibreMap;
   private startMarker?: Marker;
   private endMarker?: Marker;
   private readonly ready = signal(false);
   private readonly poiLookup = new Map<string, PoiOnRoute>();
+  private hoverRafId = 0;
+
+  /** Coordonnées de la trace + distances cumulées, mémoïsées (survol O(log n) côté distance). */
+  private readonly trackGeometry = computed<{ coords: Position[]; cum: number[] } | null>(() => {
+    const coords = this.track()?.geojson?.geometry?.coordinates ?? [];
+    if (coords.length < 2) return null;
+    return { coords, cum: cumulativeDistances(coords) };
+  });
 
   private readonly proposedEndFromTrack = computed<LatLon | null>(() => {
     const t = this.track();
@@ -128,6 +146,12 @@ export class MapComponent implements AfterViewInit, OnDestroy {
       const proposed = this.proposedEndFromTrack();
       if (!this.map) return;
       this.endMarker = this.renderMarker(this.endMarker, explicit ?? proposed, '#ef4444');
+    });
+    effect(() => {
+      const h = this.hoverDistanceMeters();
+      const geo = this.trackGeometry();
+      if (!this.ready() || !this.map) return;
+      this.renderHoverPoint(h, geo);
     });
     effect(() => {
       const bbox = this.focusBbox();
@@ -163,16 +187,104 @@ export class MapComponent implements AfterViewInit, OnDestroy {
       if (poiFeatures && poiFeatures.length > 0) return;
       this.mapClick.emit({ lat: e.lngLat.lat, lon: e.lngLat.lng });
     });
+    this.map.on('mousemove', (e) => this.onMapMouseMove(e.lngLat, e.point));
+    this.map.on('mouseout', () => this.trackHover.emit(null));
     this.map.getCanvas().style.cursor = 'crosshair';
     requestAnimationFrame(() => this.map?.resize());
     setTimeout(() => this.map?.resize(), 100);
   }
 
   ngOnDestroy(): void {
+    if (this.hoverRafId !== 0) cancelAnimationFrame(this.hoverRafId);
     this.startMarker?.remove();
     this.endMarker?.remove();
     this.map?.remove();
     this.map = undefined;
+  }
+
+  /**
+   * Survol carte→graphe : trouve le point de trace le plus proche du curseur ; n'émet la distance
+   * que si le curseur longe réellement la trace (seuil en pixels). rAF-throttlé : au plus une
+   * émission par frame, jamais de reconstruction de couche.
+   */
+  private onMapMouseMove(lngLat: { lng: number; lat: number }, point: { x: number; y: number }): void {
+    const geo = this.trackGeometry();
+    if (!geo) {
+      this.trackHover.emit(null);
+      return;
+    }
+    if (this.hoverRafId !== 0) return; // une frame déjà programmée
+    this.hoverRafId = requestAnimationFrame(() => {
+      this.hoverRafId = 0;
+      const map = this.map;
+      if (!map) return;
+      const { coords, cum } = geo;
+      let bestI = 0;
+      let bestD = Infinity;
+      for (let i = 0; i < coords.length; i++) {
+        const dLon = coords[i][0] - lngLat.lng;
+        const dLat = coords[i][1] - lngLat.lat;
+        const d = dLon * dLon + dLat * dLat; // degrés² : suffisant pour le plus proche
+        if (d < bestD) {
+          bestD = d;
+          bestI = i;
+        }
+      }
+      const projected = map.project([coords[bestI][0], coords[bestI][1]]);
+      const px = projected.x - point.x;
+      const py = projected.y - point.y;
+      if (Math.hypot(px, py) > HOVER_PIXEL_THRESHOLD) {
+        this.trackHover.emit(null);
+        return;
+      }
+      this.trackHover.emit(cum[bestI]);
+    });
+  }
+
+  /** Marqueur de survol : un seul Point dans une source dédiée, jamais la couche de trace. */
+  private renderHoverPoint(
+    distanceMeters: number | null,
+    geo: { coords: Position[]; cum: number[] } | null,
+  ): void {
+    const map = this.map!;
+    const pt = distanceMeters != null && geo
+      ? pointAtDistance(geo.coords, geo.cum, distanceMeters)
+      : null;
+
+    if (!pt) {
+      const src = map.getSource(HOVER_SOURCE_ID) as GeoJSONSource | undefined;
+      if (src) src.setData({ type: 'FeatureCollection', features: [] });
+      return;
+    }
+
+    const fc: FeatureCollection<Point> = {
+      type: 'FeatureCollection',
+      features: [
+        {
+          type: 'Feature',
+          geometry: { type: 'Point', coordinates: [pt.lon, pt.lat] },
+          properties: {},
+        },
+      ],
+    };
+
+    const existing = map.getSource(HOVER_SOURCE_ID) as GeoJSONSource | undefined;
+    if (existing) {
+      existing.setData(fc);
+      return;
+    }
+    map.addSource(HOVER_SOURCE_ID, { type: 'geojson', data: fc });
+    map.addLayer({
+      id: HOVER_LAYER_ID,
+      type: 'circle',
+      source: HOVER_SOURCE_ID,
+      paint: {
+        'circle-radius': 6,
+        'circle-color': '#ffffff',
+        'circle-stroke-width': 3,
+        'circle-stroke-color': '#10b981',
+      },
+    });
   }
 
   /** Recherche de lieu (Nominatim) : recentre la carte sur le résultat sélectionné. */
