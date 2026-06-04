@@ -37,7 +37,7 @@ public sealed class GenerateRoundTrip(IRoutingProvider router)
         var (track0, extras0) = await router.GenerateRoundTripAsync(start, scaledTarget, profile, baseSeed, ct);
         var baseStats0 = TrackStatsCalculator.Compute(track0);
         var stats0 = extras0 is not null
-            ? baseStats0 with { Surface = extras0.Surface, WayTypes = extras0.WayTypes }
+            ? baseStats0 with { Surface = extras0.Surface, WayTypes = extras0.WayTypes, WayTypeSegments = extras0.WayTypeSegments }
             : baseStats0;
         results.Add(new GeneratedTrack(track0, stats0, baseSeed));
 
@@ -53,7 +53,7 @@ public sealed class GenerateRoundTrip(IRoutingProvider router)
             var (track, extras) = await router.GenerateRoundTripAsync(start, effectiveTarget, profile, seed, ct);
             var baseStats = TrackStatsCalculator.Compute(track);
             var stats = extras is not null
-                ? baseStats with { Surface = extras.Surface, WayTypes = extras.WayTypes }
+                ? baseStats with { Surface = extras.Surface, WayTypes = extras.WayTypes, WayTypeSegments = extras.WayTypeSegments }
                 : baseStats;
             results.Add(new GeneratedTrack(track, stats, seed));
         }
@@ -83,7 +83,7 @@ public sealed class GenerateRoundTrip(IRoutingProvider router)
             var (track, extras) = await router.GenerateRoundTripAsync(start, targetDistanceMeters * OrsPreScale, profile, baseSeed, ct);
             var baseStats = TrackStatsCalculator.Compute(track);
             var stats = extras is not null
-                ? baseStats with { Surface = extras.Surface, WayTypes = extras.WayTypes }
+                ? baseStats with { Surface = extras.Surface, WayTypes = extras.WayTypes, WayTypeSegments = extras.WayTypeSegments }
                 : baseStats;
             return new GeneratedTrack(track, stats, baseSeed);
         }

@@ -85,6 +85,28 @@ public class TrackResponseTests
     }
 
     [Fact]
+    public void Exposes_waytype_segments_as_flat_int_triplets()
+    {
+        var stats = SampleStats with
+        {
+            WayTypeSegments = [new WayTypeSegment(0, 5, 4), new WayTypeSegment(5, 7, 3)],
+        };
+        var response = TrackResponse.From(SampleTrack, stats);
+
+        Assert.NotNull(response.WayTypeSegments);
+        Assert.Equal(2, response.WayTypeSegments!.Length);
+        Assert.Equal(new[] { 0, 5, 4 }, response.WayTypeSegments[0]);
+        Assert.Equal(new[] { 5, 7, 3 }, response.WayTypeSegments[1]);
+    }
+
+    [Fact]
+    public void WayTypeSegments_is_null_when_stats_has_none()
+    {
+        var response = TrackResponse.From(SampleTrack, SampleStats);
+        Assert.Null(response.WayTypeSegments);
+    }
+
+    [Fact]
     public void Stats_are_converted_to_DTO_in_seconds()
     {
         var response = TrackResponse.From(SampleTrack, SampleStats);

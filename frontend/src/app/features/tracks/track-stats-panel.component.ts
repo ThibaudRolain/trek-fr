@@ -2,31 +2,7 @@ import { Component, computed, effect, inject, input, signal, viewChild, ElementR
 import type { CompositionDto, CompositionEntry, DestinationInfo, TrackResponse, TrackStats, WarningDto } from './track.models';
 import { SavedTracksService } from './saved-tracks.service';
 import { downloadGpx } from './gpx-export';
-
-const WAYTYPE_LABELS: Record<number, string> = {
-  0: 'Autre',
-  1: 'Route nationale',
-  2: 'Route',
-  3: 'Rue',
-  4: 'Sentier',
-  5: 'Piste',
-  6: 'Piste cyclable',
-  7: 'Chemin agricole',
-  8: 'Escaliers',
-};
-
-
-const BAR_COLORS_WAYTYPE: Record<number, string> = {
-  0: '#64748b',
-  1: '#dc2626',
-  2: '#f97316',
-  3: '#facc15',
-  4: '#22c55e',
-  5: '#86efac',
-  6: '#38bdf8',
-  7: '#a78bfa',
-  8: '#f472b6',
-};
+import { waytypeColor as wtColor, waytypeLabel as wtLabel } from './waytype-constants';
 
 
 @Component({
@@ -281,11 +257,11 @@ export class TrackStatsPanelComponent {
   }
 
   waytypeLabel(typeId: number): string {
-    return WAYTYPE_LABELS[typeId] ?? `Type ${typeId}`;
+    return wtLabel(typeId);
   }
 
   waytypeColor(typeId: number): string {
-    return BAR_COLORS_WAYTYPE[typeId] ?? '#64748b';
+    return wtColor(typeId);
   }
 
   formatKmFromMeters(meters: number): string {
