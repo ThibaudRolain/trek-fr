@@ -139,6 +139,23 @@ Légende priorité : 🟢 Quick win (<1h)  🟡 Medium (1-3h)  🟠 Gros chantie
                   dataset 31k communes scorées. Bon marché une fois P fait.
                   ⚠ dépend de P.
 
+  🟡         U    Highlights autour (POI remarquables hors trace)        [ ]
+                  Aujourd'hui les POI sont filtrés à ≤ 3 km du tracé (axe
+                  « POI sur le chemin »). Résultat : un beau spot un peu à
+                  l'écart n'apparaît pas — ex. constaté : le Lac d'Enchanet
+                  (~5-6 km de la boucle) → aucun pin.
+                  Idée : montrer les POI « remarquables » dans un rayon plus
+                  large que le tracé (lacs, points de vue, sommets), visuel-
+                  lement distincts des POI sur-trace.
+                  Pistes :
+                    - buffer élargi pour les catégories nature/viewpoint
+                      (ex. 8-10 km) tout en gardant 3 km pour le reste
+                    - ou scoring « notabilité » (Wikipedia/Wikidata) pour ne
+                      garder que les vrais highlights dans le rayon large
+                    - style de pin distinct (halo / icône) + section dédiée
+                  ⚠ recoupe T (Découverte autour d'ici) et D1 (scoring POI).
+                  Réutilise la requête Overpass + le scoring de D1.
+
   Ordre suggéré : O → D1 → P → Q(palier 1) → S → R → Q(palier 2).
   Chaque livraison rend immédiatement utilisable une feature déjà écrite.
 
@@ -153,6 +170,7 @@ Légende priorité : 🟢 Quick win (<1h)  🟡 Medium (1-3h)  🟠 Gros chantie
   POI Slice 3 (E) + Overpass(D) ► S (Cartes POI photo)
   Édition trace (Q) ───────────► I (reroutage manuel par POI)
   Scoring POI (D1) ────────────► I (reroutage par densité POI fiable)
+  Scoring POI (D1) ────────────► U (highlights notables hors trace)
 
 --------------------------------------------------------------------------------
   FEATURES PARKÉES (fichiers de référence)
