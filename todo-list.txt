@@ -122,11 +122,12 @@ Légende priorité : 🟢 Quick win (<1h)  🟡 Medium (1-3h)  🟠 Gros chantie
                   ⚠ foyer naturel du reroutage manuel par POI → fusionne
                     avec I. Parker en feature_track_editing.md.
 
-  🟡         R    Profil altimétrique interactif                         [ ]
-                  Présent Komoot ET gpx.studio, absent ici (pas de svg/canvas
-                  dans le stats panel). Graphe sous la carte, survol synchro
-                  carte↔graphe. On a coords + D+/D-, manque altitude/point
-                  (ORS peut la renvoyer). Colorable par étape/surface.
+  🟡         R    Profil altimétrique interactif                         [x]
+                  → livré merge 5bb5be8 (--no-ff, 2026-06-04) : graphe SVG
+                    bandeau bas, survol synchro carte↔graphe, coloriage étape
+                    ou TYPE DE VOIE (wayTypeSegments back + LTTB/O(log n) front).
+                    Tests back 182 / front 90.
+                  → Retro : docs/merges/2026-06-04-elevation-profile.md
 
   🟡         S    Cartes POI riches avec photo (Highlights Komoot)        [x]
                   → livré dans D (panneau détail POI Wikidata P18 + Wikipedia

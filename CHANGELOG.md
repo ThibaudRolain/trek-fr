@@ -4,6 +4,14 @@ Historique des merges sur `main` — infra, outillage, opérations. Les features
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com). Dates au format ISO 8601.
 
+## 2026-06-04
+
+### Added — Profil altimétrique interactif (feature/elevation-profile)
+
+Graphe d'altitude SVG en bandeau bas (tâche R), survol synchronisé carte ↔ graphe, colorable par étape ou par type de voie. Backend : parsing des segments `extras.waytype.values` ORS → `wayTypeSegments` sur `TrackResponse` (dégradation gracieuse). Frontend : `elevation-chart` (OnPush, downsampling LTTB, survol O(log n) rAF-throttlé), util `track-geometry`, constantes waytype mutualisées avec le stats-panel. Tests back 182 / front 90.
+
+**Doc détaillée** : [`docs/merges/2026-06-04-elevation-profile.md`](docs/merges/2026-06-04-elevation-profile.md) • **Merge** : `5bb5be8` (--no-ff)
+
 ## 2026-06-03
 
 ### Added — Gestion des traces sauvegardées (feature/saved-tracks-ui)
