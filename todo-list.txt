@@ -14,6 +14,15 @@ Légende priorité : 🟢 Quick win (<1h)  🟡 Medium (1-3h)  🟠 Gros chantie
   [x]  Nettoyer claude.txt (déjà dans .gitignore l.34, non suivi par git)
 
 --------------------------------------------------------------------------------
+  PASSE CONSOLIDATION (alternative assumée à un rewrite) — voir docs/consolidation-plan.md
+--------------------------------------------------------------------------------
+
+  [x]  Axe 1 — Vision + ADR (docs/VISION.md, docs/adr/0001..0004)
+  [~]  Axe 2 — Perf génération (profilé : Overpass = 90-94 % ; découpler POI + durcir Overpass après D1)
+  [ ]  Axe 3 — Découpage map.component.ts (Track/Stage/Poi renderers) — APRÈS D1 + P
+  [ ]  Axe 4 — Hardening process (check post-merge échelle/recherche + tests verts exigés)
+
+--------------------------------------------------------------------------------
   BACKLOG
 --------------------------------------------------------------------------------
 
